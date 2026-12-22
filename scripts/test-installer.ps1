@@ -13,7 +13,11 @@ $hosts = "Google\Chrome", "Microsoft\Edge", "BraveSoftware\Brave-Browser", "Chro
     ForEach-Object { "HKCU:\Software\$_\NativeMessagingHosts\com.timetrace.host" }
 
 function Assert($condition, $what) {
-    if (-not $condition) { throw "Failed: $what" }
+    if (-not $condition) {
+        Get-CimInstance Win32_Process -Filter "Name like 'TimeTrace%'" | Format-List ProcessId, ParentProcessId, CommandLine, CreationDate | Out-Host
+        Get-Content "$data\*.log", "$env:TEMP\timetrace-setup.log" -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch "Dest file|Time stamp|Version of|Installing the file|Successfully installed" } | Select-Object -Last 60 | Out-Host
+        throw "Failed: $what"
+    }
     Write-Host "OK: $what"
 }
 

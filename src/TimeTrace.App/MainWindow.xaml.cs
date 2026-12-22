@@ -107,9 +107,10 @@ public sealed partial class MainWindow : Window
     {
         var scale = WindowScale.Get(this);
         var area = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
-        AppWindow.Resize(new SizeInt32(
-            Math.Min((int)(1120 * scale), area.Width),
-            Math.Min((int)(780 * scale), area.Height)));
+        var width = Math.Min((int)(1120 * scale), area.Width);
+        var height = Math.Min((int)(780 * scale), area.Height);
+        AppWindow.MoveAndResize(new RectInt32(
+            area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.PreferredMinimumWidth = (int)(520 * scale);

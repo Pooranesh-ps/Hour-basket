@@ -11,6 +11,7 @@ public sealed class TrackingService(
     TrackingOptions options,
     TimeProvider clock)
 {
+    private (long Window, string Domain)? _lastWebsite;
     private readonly SessionTracker _tracker = new();
     private readonly Dictionary<Guid, UsageSession> _unsavedUsage = [];
     private readonly Dictionary<Guid, WebsiteSession> _unsavedWebsites = [];
@@ -116,7 +117,7 @@ public sealed class TrackingService(
             app = null;
         }
 
-        var domain = app is null ? null : browsers.GetDomain(app.ProcessName);
+        var domain = app is null ? null : GetDomain(app);
         if (domain is not null && Domains.IsExcluded(domain, Options.ExcludedDomains))
         {
             domain = null;
@@ -130,6 +131,24 @@ public sealed class TrackingService(
                 source.GetTimeSinceLastInput(),
                 source.IsVideoPlaying()),
             Options);
+    }
+
+    /// <summary>
+    /// A browser's own prompts, such as "Save password?", take the focus from its window, so the
+    /// extension reports no website. The page is still in view, so it keeps counting.
+    /// </summary>
+    private string? GetDomain(AppIdentity app)
+    {
+        var window = source.GetForegroundWindow();
+        if (browsers.GetDomain(app.ProcessName) is { } domain)
+        {
+            _lastWebsite = (window.OwnerId, domain);
+            return domain;
+        }
+
+        return window.IsPrompt && _lastWebsite?.Window == window.OwnerId && browsers.IsConnected(app.ProcessName)
+            ? _lastWebsite?.Domain
+            : null;
     }
 
     private void Collect(SessionBatch batch)

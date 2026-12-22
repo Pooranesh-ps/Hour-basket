@@ -37,6 +37,9 @@ public sealed class BrowserTabs
         return changed;
     }
 
+    public bool IsConnected(string processName) =>
+        _connections.Values.Any(c => string.Equals(c.ProcessName, processName, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>The website in front, given that this browser is the foreground app.</summary>
     public string? GetDomain(string processName) =>
         _connections.Values

@@ -1,50 +1,63 @@
-# TimeTrace
+<h1><img src="assets/TimeTrace.png" width="40" alt="" align="top"> TimeTrace</h1>
 
-Understand where your time goes. TimeTrace is a screen time tracker for Windows 10 and 11 that keeps all of its data on your computer.
+**Understand where your time goes.** TimeTrace is a screen time tracker for Windows 10 and 11. It shows which apps and websites you actively use, and keeps everything on your own computer.
 
-> **Status: early development.** The application tracking engine works from the command line. The desktop interface, website tracking and installer are not built yet.
+![The TimeTrace dashboard, with today's total, a chart by hour, and the most used apps and websites](docs/screenshots/dashboard-light.png)
 
-## What works today
+*Screenshots show made-up sample data.*
 
-- Detects the app in front and records how long you actively use it
-- Stops counting when you have been idle for 60 seconds, and when the computer locks or sleeps
-- Saves to a local SQLite database every 30 seconds
-- Prints today's usage per app
+## Why
 
-## Try it
+A useful answer to "where did today go?" needs three things: a browser and its websites must not be counted twice, time away from the computer must not count, and nobody else should see the result. TimeTrace is built around those three.
 
-You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+## Features
 
-```
-dotnet run --project src/TimeTrace.Cli -- track
-```
+- **Active time for each app**, measured from the window in front.
+- **Websites inside browser time.** An hour on a website in Edge is one hour in total, never two.
+- **Idle detection.** Time without input is left out after 60 seconds, or a limit you choose. Videos still count.
+- **Dashboard, history, timeline and reports** for days, weeks and months, with CSV export.
+- **Quiet background tracking** from the tray, also after you close the window. It can start when you sign in.
+- **Your choice of what to record.** Pause, exclude apps or websites, and clear your history at any time.
+- **Light and dark themes** that follow Windows.
 
-Use your computer for a while, then press Ctrl+C and run:
+| Timeline | Reports in dark theme |
+| --- | --- |
+| ![Timeline of one day](docs/screenshots/timeline-light.png) | ![Monthly report](docs/screenshots/reports-dark.png) |
 
-```
-dotnet run --project src/TimeTrace.Cli -- report
-```
+## Install
+
+Get the installer from the repository's releases, or [build it yourself](docs/DEVELOPMENT.md#build-the-installer). It installs for you only and needs no administrator rights.
+
+The installer is **not signed**, so Windows warns about it, and computers with Smart App Control turned on block it. [Installation](docs/INSTALLATION.md) explains this and how to add the browser extension.
 
 ## Privacy
 
-TimeTrace records app names, executable paths, and start and end times. It does not record keystrokes, window titles, screenshots or clipboard contents. It makes no network connections. Your history is stored in `%LOCALAPPDATA%\TimeTrace\timetrace.db`, and deleting that folder deletes it.
+There is no account, no server and no analytics. TimeTrace records app names, program paths, website domains and times. It does not record keystrokes, screenshots, window titles or full web addresses. Read [what is recorded and where](docs/PRIVACY.md).
+
+## How it is built
+
+C# and .NET 10, WinUI 3, Win32, SQLite, and plain JavaScript browser extensions that connect through Native Messaging.
+
+A small tracker runs in the background and writes to a local database. The dashboard is a separate program that reads it, so its memory is freed when you close it. See [Architecture](docs/ARCHITECTURE.md) and [Performance](docs/PERFORMANCE.md).
+
+## Development
+
+```powershell
+dotnet build
+dotnet test --project tests/TimeTrace.UnitTests
+```
+
+[Development](docs/DEVELOPMENT.md) covers running, packaging and releasing. [Testing](docs/TESTING.md) covers the other tests, which run on real Windows for every push.
 
 ## Known limitations
 
-- Idle detection only sees keyboard and mouse input. Watching a video for more than 60 seconds without touching either counts as idle.
-- An app that is in front for less than a second can be missed.
+- The installer and browser extensions are not signed or in a store. Firefox forgets the extension when it restarts.
+- Windows reports only keyboard and mouse input, so reading without touching anything counts as idle after the limit.
+- Whether a video is playing is known for the whole computer. A video on a second screen keeps the app in front counting for up to 3 hours.
+- History is not encrypted and is not shared between computers.
 
-## Roadmap
+What has and has not been verified is listed in [Build progress](docs/BUILD_PROGRESS.md).
 
-1. ~~Architecture and solution structure~~
-2. Windows tracking engine: **in progress**
-3. Browser extensions and website tracking
-4. History, reports and statistics
-5. Desktop interface
-6. Performance measurements and tuning
-7. Installer and first release
+## Licence
 
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md)
-- [Development](docs/DEVELOPMENT.md)
+[MIT](LICENSE). Included components are listed in [Third-party notices](THIRD-PARTY-NOTICES.md). Changes are in the [changelog](CHANGELOG.md).

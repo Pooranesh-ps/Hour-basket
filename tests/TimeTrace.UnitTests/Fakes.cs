@@ -19,7 +19,11 @@ internal sealed class FakeSource : IActivitySource
 
     public TimeSpan TimeSinceLastInput { get; set; }
 
+    public ForegroundWindow Window { get; set; }
+
     public AppIdentity? GetForegroundApp() => App;
+
+    public ForegroundWindow GetForegroundWindow() => Window;
 
     public TimeSpan GetTimeSinceLastInput() => TimeSinceLastInput;
 

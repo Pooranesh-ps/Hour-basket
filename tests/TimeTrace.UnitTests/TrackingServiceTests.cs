@@ -177,6 +177,30 @@ public class TrackingServiceTests
     }
 
     [Fact]
+    public void A_browser_prompt_does_not_stop_website_time()
+    {
+        const long Main = 1, Prompt = 2, OtherWindow = 3;
+        _browsers.Connect(BraveProfile1, "brave");
+        _source.Window = new ForegroundWindow(Main, Main);
+        Report(BraveProfile1, "github.com");
+        Run(10);
+
+        _source.Window = new ForegroundWindow(Prompt, Main);
+        Report(BraveProfile1, null);
+        Run(20);
+
+        // A private window is not a prompt, and a prompt of a private window is not the page's.
+        _source.Window = new ForegroundWindow(OtherWindow, OtherWindow);
+        Run(10);
+        _source.Window = new ForegroundWindow(Prompt, OtherWindow);
+        Run(10);
+        _service.Stop();
+
+        Assert.Equal([("github.com", 30)], _store.Websites);
+        Assert.Equal([("brave", 50)], _store.Apps);
+    }
+
+    [Fact]
     public void Website_time_ends_when_the_extension_disconnects()
     {
         _browsers.Connect(BraveProfile1, "brave");

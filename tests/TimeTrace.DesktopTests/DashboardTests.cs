@@ -111,8 +111,7 @@ public sealed class DashboardTests : IDisposable
 
         (await FindAsync(window, "Clear history", ControlType.Button)).AsButton().Invoke();
         await WaitForTextAsync(window, "Clear all history?");
-        window.FindAllDescendants(c => c.ByControlType(ControlType.Button).And(c.ByName("Clear history")))
-            .Last().AsButton().Invoke();
+        (await FindByIdAsync(window, "PrimaryButton")).AsButton().Invoke();
         await WaitForTextAsync(window, "Your history was cleared.");
         Assert.Empty(database.GetWebsites(Everything));
     }

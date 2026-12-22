@@ -81,6 +81,14 @@ public sealed unsafe class WindowsActivitySource : IActivitySource
         return app;
     }
 
+    public ForegroundWindow GetForegroundWindow()
+    {
+        const uint RootOwner = 3;
+        var window = NativeMethods.GetForegroundWindow();
+        var owner = NativeMethods.GetAncestor(window, RootOwner);
+        return new ForegroundWindow(window, owner == 0 ? window : owner);
+    }
+
     public TimeSpan GetTimeSinceLastInput()
     {
         var info = new NativeMethods.LastInputInfo { Size = (uint)sizeof(NativeMethods.LastInputInfo) };

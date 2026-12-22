@@ -69,8 +69,10 @@ var
 begin
   if FileExists(Folder + '\TimeTrace.Tracker.exe') then
   begin
-    Exec(Folder + '\TimeTrace.Tracker.exe', TrackerCommand, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    { The dashboard first, because it starts the tracker when it is missing. }
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im TimeTrace.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Exec(Folder + '\TimeTrace.Tracker.exe', TrackerCommand, '', SW_HIDE, ewWaitUntilTerminated, Code);
+    Log(Format('The tracker was asked to close: %d', [Code]));
     Exec(ExpandConstant('{sys}\taskkill.exe'), '/f /im TimeTrace.BrowserHost.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
     Sleep(500);
   end;
