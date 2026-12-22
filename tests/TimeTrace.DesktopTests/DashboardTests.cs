@@ -4,6 +4,8 @@ using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using Microsoft.Win32;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
@@ -158,24 +160,58 @@ public sealed class DashboardTests : DesktopTest
         })
         {
             var path = Path.Combine(_installation.Paths.DataFolder, $"{header.Replace(',', '-')}.csv");
-            await FindAsync(window, "Daily average");
-            (await FindByIdAsync(window, "Export")).AsButton().Invoke();
-            (await FindAsync(window, item)).AsMenuItem().Invoke();
-            var dialog = await Installation.WaitForAsync(
-                () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
-            var name = await Installation.WaitForAsync(
-                () => Task.FromResult(dialog.FindAllDescendants(c => c.ByControlType(ControlType.Edit)).FirstOrDefault(IsFileName)),
-                "the file name in " + Describe(dialog));
-            name.AsTextBox().Text = path;
-            dialog.FindFirstDescendant(c => c.ByControlType(ControlType.Button).And(c.ByAutomationId("1")))!.AsButton().Invoke();
-            await Installation.WaitForAsync(
-                () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file");
+            await SaveReportAsync(window, item, path);
+            try
+            {
+                await Installation.WaitForAsync(
+                    () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file", 15);
+            }
+            catch (TimeoutException)
+            {
+                Assert.Fail($"Not saved. Files: {string.Join(", ", Directory.GetFiles(_installation.Paths.DataFolder))}. Window: {Describe(window)}");
+            }
+
             await Task.Delay(500, TestContext.Current.CancellationToken);
             var text = await File.ReadAllLinesAsync(path, TestContext.Current.CancellationToken);
             Console.WriteLine($"Measured {text.Length} lines, starting with {text[0]}");
             Assert.StartsWith(header, text[0], StringComparison.Ordinal);
             Assert.Contains(text, line => line.Contains("Visual Studio Code", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public async Task Saving_over_a_file_that_is_open_elsewhere_explains_why_it_fails()
+    {
+        var window = await OpenAsync(sample: true, AppTheme.Light);
+        Select(window, "Reports");
+        var path = Path.Combine(_installation.Paths.DataFolder, "saved.csv");
+        await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read))
+        {
+            await SaveReportAsync(window, "Totals for this period (CSV)", path);
+
+            // Windows asks before replacing a file.
+            var confirm = await Installation.WaitForAsync(
+                () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
+                    c => c.ByControlType(ControlType.Button).And(c.ByName("Yes")))), "the question about replacing");
+            confirm.AsButton().Invoke();
+            await FindAsync(window, "The file could not be saved");
+        }
+    }
+
+    private async Task SaveReportAsync(Window window, string item, string path)
+    {
+        await FindAsync(window, "Daily average");
+        (await FindByIdAsync(window, "Export")).AsButton().Invoke();
+        (await FindAsync(window, item)).AsMenuItem().Invoke();
+        var dialog = await Installation.WaitForAsync(
+            () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
+        var name = await Installation.WaitForAsync(
+            () => Task.FromResult(dialog.FindAllDescendants(c => c.ByControlType(ControlType.Edit)).FirstOrDefault(IsFileName)),
+            "the file name in " + Describe(dialog));
+        name.Focus();
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
+        Keyboard.Type(path);
+        Keyboard.Type(VirtualKeyShort.RETURN);
     }
 
     private static bool IsFileName(AutomationElement box) =>
@@ -244,7 +280,7 @@ public sealed class DashboardTests : DesktopTest
         var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
         for (var i = 0; i < 20; i++)
         {
-            FlaUI.Core.Input.Mouse.MoveTo(icon.GetClickablePoint());
+            Mouse.MoveTo(icon.GetClickablePoint());
             await Task.Delay(700, TestContext.Current.CancellationToken);
             var found = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
             if (found.BoundingRectangle == icon.BoundingRectangle && i > 0)

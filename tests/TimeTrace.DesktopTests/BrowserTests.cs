@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using FlaUI.Core.AutomationElements;
@@ -77,21 +78,28 @@ public sealed class BrowserTests : DesktopTest
         await _installation.StartTrackerAsync();
         await openFirst($"http://first.example:{port}/private/path");
         var window = await Desktop.WaitForWindowAsync(
-            _automation, w => w.Name.Contains("Test page", StringComparison.Ordinal), process);
+            _automation, w => w.Name.Contains("first.example", StringComparison.Ordinal), process);
         await Desktop.BringToFrontAsync(window);
         var status = await Installation.WaitForAsync(
             async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
             "the extension to connect");
         Assert.Equal([process], status.ConnectedBrowsers);
 
+        var clock = Stopwatch.StartNew();
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
         await openSecond($"http://second.example:{port}/");
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Name.Contains("second.example", StringComparison.Ordinal) ? window : null), "the second page");
+        var first = clock.Elapsed;
+        clock.Restart();
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
 
         // Another app takes over in front of the browser, and the website stops counting.
         var other = await OpenAsync("charmap.exe");
         await Desktop.BringToFrontAsync(other);
+        var second = clock.Elapsed;
         await Desktop.UseAsync(TimeSpan.FromSeconds(4));
+        Console.WriteLine($"Actual {process} {first} and {second}");
         await _installation.Client.SendAsync(RequestType.Save);
 
         using var database = _installation.OpenDatabase();
@@ -105,8 +113,11 @@ public sealed class BrowserTests : DesktopTest
                 string.Join(", ", entry.Websites.Select(w => $"{w.Domain} {w.Start:mm:ss.f} to {w.End:mm:ss.f}")));
         }
 
-        Assert.InRange(websites.Single(w => w.Domain == "first.example").Duration.TotalSeconds, 4, 9);
-        Assert.InRange(websites.Single(w => w.Domain == "second.example").Duration.TotalSeconds, 3, 8);
+        // The extension connects shortly before the test sees it, and starting an app takes a moment.
+        AssertClose(first, "first.example");
+        AssertClose(second, "second.example");
+        void AssertClose(TimeSpan actual, string domain) => Assert.InRange(
+            websites.Single(w => w.Domain == domain).Duration.TotalSeconds, actual.TotalSeconds - 1.5, actual.TotalSeconds + 1.5);
         Assert.True(totals.Websites <= browser);
         Assert.Equal(totals.Active, apps.Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
     }
@@ -133,7 +144,7 @@ public sealed class BrowserTests : DesktopTest
             {
                 var context = await listener.GetContextAsync();
                 context.Response.ContentType = "text/html";
-                await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes("<title>Test page</title>"));
+                await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes($"<title>{context.Request.Url!.Host}</title>"));
                 context.Response.Close();
             }
         });

@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.UI.Xaml.Controls;
 using Windows.Storage.Pickers;
 using WinRT.Interop;
 
@@ -7,7 +8,7 @@ namespace TimeTrace.App.Services;
 public static class FileExport
 {
     /// <summary>Asks where to save, then writes a CSV file.</summary>
-    /// <returns>The path of the file, or null if the user cancelled.</returns>
+    /// <returns>The path of the file, or null if it was not saved.</returns>
     public static async Task<string?> SaveCsvAsync(string suggestedName, Func<TextWriter, Task> write)
     {
         var picker = new FileSavePicker { SuggestedFileName = suggestedName };
@@ -19,8 +20,22 @@ public static class FileExport
         }
 
         // Excel only reads UTF-8 correctly when the file starts with a byte order mark.
-        await using var writer = new StreamWriter(file.Path, append: false, new UTF8Encoding(true));
-        await write(writer);
-        return file.Path;
+        try
+        {
+            await using var writer = new StreamWriter(file.Path, append: false, new UTF8Encoding(true));
+            await write(writer);
+            return file.Path;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            await new ContentDialog
+            {
+                XamlRoot = App.Current.Window.Content.XamlRoot,
+                Title = "The file could not be saved",
+                Content = "It may be open in another app, such as Excel. Close it there and try again.",
+                CloseButtonText = "OK",
+            }.ShowAsync();
+            return null;
+        }
     }
 }
