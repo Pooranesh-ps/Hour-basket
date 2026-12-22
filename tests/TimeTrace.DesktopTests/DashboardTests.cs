@@ -203,11 +203,12 @@ public sealed class DashboardTests : DesktopTest
         await FindAsync(window, "Daily average");
         (await FindByIdAsync(window, "Export")).AsButton().Invoke();
         (await FindAsync(window, item)).AsMenuItem().Invoke();
-        var dialog = await Installation.WaitForAsync(
-            () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
+        // Windows can have dialogs of its own open, so look for the one with a file name.
         var name = await Installation.WaitForAsync(
-            () => Task.FromResult(dialog.FindAllDescendants(c => c.ByControlType(ControlType.Edit)).FirstOrDefault(IsFileName)),
-            "the file name in " + Describe(dialog));
+            () => Task.FromResult(_automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770"))
+                .SelectMany(dialog => dialog.FindAllDescendants(c => c.ByControlType(ControlType.Edit)))
+                .FirstOrDefault(IsFileName)),
+            "the save dialog");
         name.Focus();
         Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_A);
         Keyboard.Type(path);

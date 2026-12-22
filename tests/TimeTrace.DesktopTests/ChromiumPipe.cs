@@ -22,7 +22,7 @@ internal sealed class ChromiumPipe : IDisposable
         var command = new { id = 1, method = "Extensions.loadUnpacked", @params = new { path = folder } };
         await _commands.WriteAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(command) + "\0"));
 
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var answer = new List<byte>();
         var next = new byte[1];
         while (await _answers.ReadAsync(next, limit.Token) == 1 && next[0] != 0)

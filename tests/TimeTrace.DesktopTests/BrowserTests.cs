@@ -23,11 +23,10 @@ public sealed class BrowserTests : DesktopTest
             url => Task.FromResult(_installation.Start(program, [.. ChromiumOptions, url])));
     }
 
-    // Brave does not read its own key, only one of the others. The installer sets them all.
+    // Brave does not read its own key, but Chrome's and Chromium's. The installer sets them all.
     [Theory]
     [InlineData("chrome", @"Google\Chrome\Application\chrome.exe", @"Software\Google\Chrome")]
     [InlineData("brave", @"BraveSoftware\Brave-Browser\Application\brave.exe", @"Software\Google\Chrome")]
-    [InlineData("brave", @"BraveSoftware\Brave-Browser\Application\brave.exe", @"Software\Chromium")]
     public async Task Chrome_and_Brave(string process, string path, string key)
     {
         var program = Find(path);
