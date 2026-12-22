@@ -24,6 +24,10 @@ A useful answer to "where did today go?" needs three things: a browser and its w
 | --- | --- |
 | ![Timeline of one day](docs/screenshots/timeline-light.png) | ![Monthly report](docs/screenshots/reports-dark.png) |
 
+| Websites in dark theme | Browser extension |
+| --- | --- |
+| ![Websites with time today, this week and this month](docs/screenshots/websites-dark.png) | ![The extension shows that it is tracking websites](docs/screenshots/extension.png) |
+
 ## Install
 
 Get the installer from the repository's releases, or [build it yourself](docs/DEVELOPMENT.md#build-the-installer). It installs for you only and needs no administrator rights.

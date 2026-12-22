@@ -17,8 +17,6 @@ env:
 
 jobs:
   windows:
-    permissions:
-      contents: write
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -41,17 +39,6 @@ jobs:
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           New-Item dist\results -ItemType Directory -Force | Out-Null
           tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
-      - name: Keep results
-        if: always() && github.ref == 'refs/heads/desktop'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q --orphan results-${{ github.run_id }}
-          git rm -rfq --cached .
-          git add -f dist/results
-          git commit -qm "Desktop test results"
-          git push -q origin results-${{ github.run_id }}
-          git checkout -qf ${{ github.sha }}
       - name: Crash details
         if: failure()
         run: |

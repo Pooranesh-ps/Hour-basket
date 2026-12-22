@@ -8,7 +8,7 @@ Measured on 23 December 2026 with the published build, on GitHub's Windows Serve
 
 | | CPU, share of all cores | Private memory | Working set |
 | --- | --- | --- | --- |
-| Tracker, 30 s with a window in use | 0.00% to 0.08% over five runs | 9 to 10 MB | 38 to 39 MB |
+| Tracker, 30 s with a window in use | 0.00% to 0.08% over six runs | 9 to 10 MB | 38 to 39 MB |
 | Dashboard, 10 s open on Today | 0.00% | 65 to 67 MB | 159 to 161 MB |
 
 Windows counts CPU time in steps of about 16 ms, so 0.00% means less than one step.
