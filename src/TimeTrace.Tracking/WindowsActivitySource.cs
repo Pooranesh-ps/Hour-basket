@@ -1,0 +1,96 @@
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using TimeTrace.Core;
+
+namespace TimeTrace.Tracking;
+
+/// <summary>Reads the foreground app and idle time through the Win32 API.</summary>
+public sealed unsafe class WindowsActivitySource : IActivitySource
+{
+    // Store apps can appear inside a window that belongs to this shared host process.
+    private const string StoreAppHost = "ApplicationFrameHost";
+
+    private static readonly string[] LockScreenProcesses = ["LockApp", "LogonUI"];
+
+    private (nint Window, uint ProcessId, AppIdentity App)? _last;
+
+    public AppIdentity? GetForegroundApp()
+    {
+        var window = NativeMethods.GetForegroundWindow();
+        if (window == 0)
+        {
+            return null;
+        }
+
+        _ = NativeMethods.GetWindowThreadProcessId(window, out var processId);
+        if (processId == 0)
+        {
+            return null;
+        }
+
+        // The same window is usually in front for many samples, so skip the process lookup.
+        if (_last is { } last && last.Window == window && last.ProcessId == processId)
+        {
+            return last.App;
+        }
+
+        var app = ProcessResolver.Resolve(processId);
+        if (app is not null && IsNamed(app, StoreAppHost))
+        {
+            var hosted = FindHostedProcess(window, processId);
+            app = hosted == 0 ? null : ProcessResolver.Resolve(hosted);
+        }
+
+        if (app is null || LockScreenProcesses.Any(name => IsNamed(app, name)))
+        {
+            return null;
+        }
+
+        _last = (window, processId, app);
+        return app;
+    }
+
+    public TimeSpan GetTimeSinceLastInput()
+    {
+        var info = new NativeMethods.LastInputInfo { Size = (uint)sizeof(NativeMethods.LastInputInfo) };
+        if (!NativeMethods.GetLastInputInfo(ref info))
+        {
+            throw new Win32Exception(Marshal.GetLastPInvokeError());
+        }
+
+        // Both values are 32-bit tick counts that wrap every 49.7 days. Unsigned subtraction handles that.
+        var elapsed = unchecked((uint)Environment.TickCount - info.Time);
+        return TimeSpan.FromMilliseconds(elapsed);
+    }
+
+    private static bool IsNamed(AppIdentity app, string processName) =>
+        string.Equals(app.ProcessName, processName, StringComparison.OrdinalIgnoreCase);
+
+    private static uint FindHostedProcess(nint window, uint hostProcessId)
+    {
+        var search = new HostedProcessSearch { HostProcessId = hostProcessId };
+        NativeMethods.EnumChildWindows(window, &CheckChildWindow, (nint)(&search));
+        return search.FoundProcessId;
+    }
+
+    [UnmanagedCallersOnly]
+    private static int CheckChildWindow(nint window, nint parameter)
+    {
+        ref var search = ref Unsafe.AsRef<HostedProcessSearch>((void*)parameter);
+        _ = NativeMethods.GetWindowThreadProcessId(window, out var processId);
+        if (processId == 0 || processId == search.HostProcessId)
+        {
+            return 1; // Keep looking.
+        }
+
+        search.FoundProcessId = processId;
+        return 0;
+    }
+
+    private struct HostedProcessSearch
+    {
+        public uint HostProcessId;
+        public uint FoundProcessId;
+    }
+}

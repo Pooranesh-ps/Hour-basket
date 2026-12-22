@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+TestResults/
+
+# Tracked activity is personal and must never be committed.
+*.db
+*.db-shm
+*.db-wal
