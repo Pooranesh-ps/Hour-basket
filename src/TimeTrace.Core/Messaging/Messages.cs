@@ -7,21 +7,27 @@ namespace TimeTrace.Core.Messaging;
 public enum RequestType
 {
     /// <summary>From a browser: the active tab changed.</summary>
+    [JsonStringEnumMemberName("tab")]
     Tab,
 
     /// <summary>Asks for the tracker's status.</summary>
+    [JsonStringEnumMemberName("status")]
     Status,
 
     /// <summary>Writes running sessions to the database now, so the dashboard is up to date.</summary>
+    [JsonStringEnumMemberName("save")]
     Save,
 
     /// <summary>Reads the settings again after the dashboard changed them.</summary>
+    [JsonStringEnumMemberName("reload")]
     Reload,
 
     /// <summary>Deletes the history.</summary>
+    [JsonStringEnumMemberName("clear")]
     Clear,
 
     /// <summary>Closes the tracker.</summary>
+    [JsonStringEnumMemberName("quit")]
     Quit,
 }
 

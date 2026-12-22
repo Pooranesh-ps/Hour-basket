@@ -1,0 +1,7 @@
+{
+  "name": "com.timetrace.host",
+  "description": "Connects the TimeTrace browser extension to the TimeTrace app",
+  "path": "TimeTrace.BrowserHost.exe",
+  "type": "stdio",
+  "allowed_origins": ["chrome-extension://hehiemlbejcicipbijlmaaijekijdaeg/"]
+}

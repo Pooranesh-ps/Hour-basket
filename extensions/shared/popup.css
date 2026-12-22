@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1b1f1f, #f1f4f4);
+  --muted: light-dark(#5a6464, #a9b4b4);
+  --page: light-dark(#ffffff, #1f2424);
+  --line: light-dark(#dfe5e5, #394141);
+  --good: light-dark(#0f6e6a, #5cc4bd);
+  --bad: light-dark(#b3541e, #f0a071);
+}
+
+body {
+  width: 280px;
+  margin: 0;
+  padding: 16px;
+  color: var(--text);
+  background: var(--page);
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+header { display: flex; gap: 10px; align-items: center; }
+
+h1 { margin: 0; font-size: 16px; font-weight: 600; }
+
+#status { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px; font-weight: 600; }
+
+#dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+#dot.good { background: var(--good); }
+#dot.bad { background: var(--bad); }
+
+#help { margin: 0 0 4px 16px; color: var(--muted); }
+
+label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+
+input { width: 16px; height: 16px; margin: 0; accent-color: var(--good); }
+
+.privacy { margin: 12px 0 0; color: var(--muted); font-size: 12px; }

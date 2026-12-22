@@ -10,3 +10,6 @@ TestResults/
 *.db
 *.db-shm
 *.db-wal
+dist/
+__pycache__/
+node_modules/
