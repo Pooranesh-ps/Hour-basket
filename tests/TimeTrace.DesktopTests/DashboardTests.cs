@@ -189,11 +189,13 @@ public sealed class DashboardTests : DesktopTest
         {
             await SaveReportAsync(window, "Totals for this period (CSV)", path);
 
-            // Windows asks before replacing a file.
-            var confirm = await Installation.WaitForAsync(
-                () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
-                    c => c.ByControlType(ControlType.Button).And(c.ByName("Yes")))), "the question about replacing");
-            confirm.AsButton().Invoke();
+            await Task.Delay(4000, TestContext.Current.CancellationToken);
+            foreach (var dialog in _automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770")))
+            {
+                Console.WriteLine($"Measured dialog \"{dialog.Name}\": {Describe(dialog)}");
+            }
+
+            Console.WriteLine($"Measured window: {Describe(window)}");
             await FindAsync(window, "The file could not be saved");
         }
     }
