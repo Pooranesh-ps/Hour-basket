@@ -173,24 +173,30 @@ public sealed class DashboardTests : DesktopTest
     }
 
     [Fact]
-    public async Task Saving_over_a_file_that_is_open_elsewhere_explains_why_it_fails()
+    public async Task A_file_that_is_open_elsewhere_is_left_alone()
     {
         var window = await OpenAsync(sample: true, AppTheme.Light);
         Select(window, "Reports");
         var path = Path.Combine(_installation.Paths.DataFolder, "saved.csv");
-        await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite))
+        await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read))
         {
             await SaveReportAsync(window, "Totals for this period (CSV)", path);
 
-            // Windows itself refuses files that are fully locked. This one passes its check and fails later.
-            var replace = await Installation.WaitForAsync(
-                () => Task.FromResult(_automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770"))
-                    .Select(dialog => dialog.FindFirstDescendant(c => c.ByControlType(ControlType.Button).And(c.ByName("Yes"))))
-                    .FirstOrDefault(button => button is not null)),
-                "the question about replacing");
-            replace.AsButton().Invoke();
-            await FindAsync(window, "The file could not be saved");
+            // Windows explains this in the save dialog, which stays open for another name.
+            await Installation.WaitForAsync(
+                () => Task.FromResult(_automation.GetDesktop().FindAllDescendants(c => c.ByAutomationId("ContentText"))
+                    .FirstOrDefault(text => text.Name.Contains("saved.csv", StringComparison.Ordinal))),
+                "the message about the file");
+            for (var i = 0; i < 2; i++)
+            {
+                Keyboard.Type(VirtualKeyShort.ESCAPE);
+                await Task.Delay(700, TestContext.Current.CancellationToken);
+            }
         }
+
+        Assert.Equal(0, new FileInfo(path).Length);
+        Select(window, "Dashboard");
+        await FindAsync(window, "By hour");
     }
 
     private async Task SaveReportAsync(Window window, string item, string path)
@@ -269,41 +275,43 @@ public sealed class DashboardTests : DesktopTest
 
     private async Task ChooseInTrayAsync(string command)
     {
-        // An icon left by a program that was killed disappears when the mouse reaches it.
-        var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
-        for (var i = 0; i < 20; i++)
-        {
-            Mouse.MoveTo(icon.GetClickablePoint());
-            await Task.Delay(700, TestContext.Current.CancellationToken);
-            var found = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
-            if (found.BoundingRectangle == icon.BoundingRectangle && i > 0)
-            {
-                break;
-            }
+        await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
 
-            icon = found;
+        // An icon left by a program that was killed disappears when the mouse moves over it.
+        foreach (var old in Enumerable.Reverse(FindTrayIcons()))
+        {
+            var bounds = old.BoundingRectangle;
+            var center = new System.Drawing.Point(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+            Mouse.MoveTo(center);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+            Mouse.MoveTo(new System.Drawing.Point(center.X + 2, center.Y));
+            await Task.Delay(500, TestContext.Current.CancellationToken);
         }
 
+        var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
+        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s)");
         icon.RightClick();
         var item = await Installation.WaitForAsync(
             () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
                 c => c.ByControlType(ControlType.MenuItem).And(c.ByName(command)))),
             $"\"{command}\" in the tray menu");
         item.Click();
+        Keyboard.Type(VirtualKeyShort.ESCAPE); // Closes the hidden icons.
         await Task.Delay(500, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Windows hides new icons behind an arrow in the taskbar.</summary>
-    private AutomationElement? FindTrayIcon()
+    private List<AutomationElement> FindTrayIcons()
     {
         foreach (var name in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow", "Shell_TrayWnd" })
         {
-            var icon = _automation.GetDesktop().FindFirstChild(c => c.ByClassName(name))
+            var icons = _automation.GetDesktop().FindFirstChild(c => c.ByClassName(name))
                 ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
-                .FirstOrDefault(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace", StringComparison.Ordinal) == true);
-            if (icon is { IsOffscreen: false })
+                .Where(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace", StringComparison.Ordinal) == true && !b.IsOffscreen)
+                .ToList();
+            if (icons is { Count: > 0 })
             {
-                return icon;
+                return icons;
             }
         }
 
@@ -311,7 +319,7 @@ public sealed class DashboardTests : DesktopTest
             ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
             .FirstOrDefault(b => b.Properties.Name.ValueOrDefault?.Contains("hidden icons", StringComparison.OrdinalIgnoreCase) == true)
             ?.Click();
-        return null;
+        return [];
     }
 
     private static string Format(TimeSpan time) => time < TimeSpan.FromMinutes(1)
