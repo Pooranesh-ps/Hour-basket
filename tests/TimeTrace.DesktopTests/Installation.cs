@@ -72,6 +72,16 @@ internal sealed class Installation : IDisposable
         throw new TimeoutException($"Timed out waiting for {what}.");
     }
 
+    /// <summary>Prints a measurement, and keeps it when a results folder is set.</summary>
+    public static async Task ReportAsync(string name, string text)
+    {
+        Console.WriteLine(text);
+        if (Environment.GetEnvironmentVariable("TIMETRACE_RESULTS") is { } results)
+        {
+            await File.AppendAllTextAsync(Path.Combine(results, $"{name}-resources.txt"), text + Environment.NewLine);
+        }
+    }
+
     public void Dispose()
     {
         foreach (var process in _processes)

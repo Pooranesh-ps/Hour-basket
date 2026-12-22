@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
@@ -128,6 +129,32 @@ public sealed class DashboardTests : IDisposable
         Assert.NotNull(await _installation.Client.SendAsync(RequestType.Status));
     }
 
+    [Fact]
+    public async Task Resource_use_is_reasonable()
+    {
+        using (var database = _installation.OpenDatabase())
+        {
+            SampleData.Fill(database, DateTime.Now);
+        }
+
+        await _installation.StartTrackerAsync();
+        for (var start = 1; start <= 3; start++)
+        {
+            var clock = Stopwatch.StartNew();
+            var app = _installation.Start("TimeTrace.exe");
+            var window = await WaitForDashboardAsync(app);
+            await WaitForTextAsync(window, "By hour");
+            var opened = clock.Elapsed;
+            await Task.Delay(3000, TestContext.Current.CancellationToken);
+            var usage = await Usage.MeasureAsync(
+                app, () => Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+            await Installation.ReportAsync(
+                "dashboard", FormattableString.Invariant($"Dashboard start {start}: shown after {opened.TotalSeconds:0.0} s, then for 10 s: {usage}"));
+            window.Close();
+            Assert.True(app.WaitForExit(10_000));
+        }
+    }
+
     private static TimeRange Everything => new(DateTimeOffset.UnixEpoch, DateTimeOffset.UtcNow.AddDays(1));
 
     private static string Format(TimeSpan time) => time < TimeSpan.FromMinutes(1)
@@ -184,8 +211,11 @@ public sealed class DashboardTests : IDisposable
             }
         }
 
-        var app = _installation.Start("TimeTrace.exe");
-        return await Desktop.WaitForWindowAsync(
+        return await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
+    }
+
+    private Task<Window> WaitForDashboardAsync(Process app) =>
+        Desktop.WaitForWindowAsync(
             _automation,
             w =>
             {
@@ -193,5 +223,4 @@ public sealed class DashboardTests : IDisposable
                 return w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace";
             },
             "the dashboard");
-    }
 }

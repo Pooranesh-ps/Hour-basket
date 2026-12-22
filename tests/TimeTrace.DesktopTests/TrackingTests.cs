@@ -181,17 +181,11 @@ public sealed class TrackingTests : IDisposable
         var tracker = await _installation.StartTrackerAsync();
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
 
-        var active = await MeasureAsync(tracker, () => Desktop.UseAsync(TimeSpan.FromSeconds(30)));
-        var report = $"Tracker with a window in use for 30 s: {active}";
-        Console.WriteLine(report);
-        if (Environment.GetEnvironmentVariable("TIMETRACE_RESULTS") is { } results)
-        {
-            await File.WriteAllTextAsync(
-                Path.Combine(results, "tracker-resources.txt"), report, TestContext.Current.CancellationToken);
-        }
+        var active = await Usage.MeasureAsync(tracker, () => Desktop.UseAsync(TimeSpan.FromSeconds(30)));
+        await Installation.ReportAsync("tracker", $"Tracker with a window in use for 30 s: {active}");
 
-        Assert.True(active.CpuPercent < 1, report);
-        Assert.True(active.PrivateMegabytes < 100, report);
+        Assert.True(active.CpuPercent < 1, active.ToString());
+        Assert.True(active.PrivateMegabytes < 100, active.ToString());
     }
 
     private static TimeRange Everything => new(DateTimeOffset.UnixEpoch, DateTimeOffset.UtcNow.AddDays(1));
@@ -201,20 +195,6 @@ public sealed class TrackingTests : IDisposable
 
     private static void AssertNoOverlap(IReadOnlyList<TimelineEntry> timeline) =>
         Assert.All(timeline.Zip(timeline.Skip(1)), pair => Assert.True(pair.First.End <= pair.Second.Start));
-
-    private static async Task<Usage> MeasureAsync(Process process, Func<Task> work)
-    {
-        process.Refresh();
-        var cpu = process.TotalProcessorTime;
-        var clock = Stopwatch.StartNew();
-        await work();
-        process.Refresh();
-        return new Usage(
-            100 * (process.TotalProcessorTime - cpu) / clock.Elapsed / Environment.ProcessorCount,
-            process.WorkingSet64 / 1024.0 / 1024,
-            process.PrivateMemorySize64 / 1024.0 / 1024,
-            process.Threads.Count);
-    }
 
     private static HttpListener StartSite(out int port)
     {
@@ -258,11 +238,5 @@ public sealed class TrackingTests : IDisposable
         }
 
         throw new InvalidOperationException($"None of {string.Join(", ", names)} could be opened.");
-    }
-
-    private sealed record Usage(double CpuPercent, double WorkingSetMegabytes, double PrivateMegabytes, int Threads)
-    {
-        public override string ToString() => FormattableString.Invariant(
-            $"CPU {CpuPercent:0.000}% of all cores, working set {WorkingSetMegabytes:0.0} MB, private memory {PrivateMegabytes:0.0} MB, {Threads} threads");
     }
 }
