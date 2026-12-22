@@ -136,7 +136,7 @@ public sealed class DashboardTests : IDisposable
             : string.Create(CultureInfo.InvariantCulture, $"{(int)time.TotalHours}h {time.Minutes:00}m");
 
     private static void Select(Window window, string page) =>
-        window.FindFirstDescendant(c => c.ByControlType(ControlType.ListItem).And(c.ByName(page)))
+        window.FindFirstDescendant(c => c.ByControlType(ControlType.ListItem).And(c.ByName(page)))!
             .Patterns.SelectionItem.Pattern.Select();
 
     private static Task<AutomationElement> WaitForTextAsync(Window window, string text) => FindAsync(window, text);

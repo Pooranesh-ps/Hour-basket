@@ -58,5 +58,5 @@ jobs:
           node-version: 24
       - run: dotnet build src/TimeTrace.BrowserBridge
       - run: python3 scripts/build-extensions.py
-      - run: npm ci && npx playwright install --with-deps chromium && npm test
+      - run: npm ci && npx playwright install --no-shell chromium && npm test
         working-directory: tests/extension

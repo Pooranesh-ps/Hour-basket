@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*,24" ColumnDefinitions="*,Auto" ColumnSpacing="12">
         <Grid x:Name="Lines" />
-        <Grid x:Name="Scale" Grid.Column="1" MinWidth="28" />
+        <Grid x:Name="Axis" Grid.Column="1" MinWidth="28" />
         <Grid x:Name="Plot" SizeChanged="OnPlotSizeChanged" />
         <Grid x:Name="Labels" Grid.Row="1" />
     </Grid>

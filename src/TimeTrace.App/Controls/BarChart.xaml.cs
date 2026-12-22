@@ -37,7 +37,7 @@ public sealed partial class BarChart : UserControl
     private void Build(IReadOnlyList<ChartBar> bars)
     {
         _bars.Clear();
-        foreach (var grid in new[] { Lines, Scale, Plot, Labels })
+        foreach (var grid in new[] { Lines, Axis, Plot, Labels })
         {
             grid.Children.Clear();
             grid.RowDefinitions.Clear();
@@ -77,7 +77,7 @@ public sealed partial class BarChart : UserControl
     {
         for (var line = 0; line < 2; line++)
         {
-            foreach (var grid in new[] { Lines, Scale })
+            foreach (var grid in new[] { Lines, Axis })
             {
                 grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             }
@@ -94,7 +94,7 @@ public sealed partial class BarChart : UserControl
                 Margin = new Thickness(0, -8, 0, 0),
             };
             Grid.SetRow(label, line);
-            Scale.Children.Add(label);
+            Axis.Children.Add(label);
         }
 
         var floor = new Border { Style = GetStyle("ChartLineStyle"), VerticalAlignment = VerticalAlignment.Bottom };
