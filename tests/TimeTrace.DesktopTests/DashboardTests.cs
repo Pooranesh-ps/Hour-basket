@@ -164,9 +164,8 @@ public sealed class DashboardTests : DesktopTest
             var dialog = await Installation.WaitForAsync(
                 () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
             var name = await Installation.WaitForAsync(
-                () => Task.FromResult(dialog.FindFirstDescendant(
-                    c => c.ByControlType(ControlType.Edit).And(c.ByAutomationId("1001")))),
-                "the file name");
+                () => Task.FromResult(dialog.FindAllDescendants(c => c.ByControlType(ControlType.Edit)).FirstOrDefault(IsFileName)),
+                "the file name in " + Describe(dialog));
             name.AsTextBox().Text = path;
             dialog.FindFirstDescendant(c => c.ByControlType(ControlType.Button).And(c.ByAutomationId("1")))!.AsButton().Invoke();
             await Installation.WaitForAsync(
@@ -178,6 +177,12 @@ public sealed class DashboardTests : DesktopTest
             Assert.Contains(text, line => line.Contains("Visual Studio Code", StringComparison.Ordinal));
         }
     }
+
+    private static bool IsFileName(AutomationElement box) =>
+        box.Properties.Name.ValueOrDefault?.StartsWith("File name", StringComparison.OrdinalIgnoreCase) == true;
+
+    private static string Describe(AutomationElement dialog) => string.Join("; ", dialog.FindAllDescendants()
+        .Select(e => $"{e.Properties.ControlType.ValueOrDefault} {e.Properties.AutomationId.ValueOrDefault} {e.Properties.Name.ValueOrDefault}").Take(80));
 
     [Fact]
     public async Task Start_with_Windows_registers_a_command_that_starts_the_tracker()
