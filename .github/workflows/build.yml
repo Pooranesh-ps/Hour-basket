@@ -27,15 +27,12 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release
       - name: Unit tests
-        if: false
         run: dotnet test --project tests/TimeTrace.UnitTests --no-build --configuration Release
       - name: Windows API tests
-        if: false
         run: dotnet test --project tests/TimeTrace.WindowsTests --no-build --configuration Release
       - name: Publish
         run: ./scripts/publish.ps1
       - name: Install Brave
-        if: false
         continue-on-error: true
         run: choco install brave --no-progress -y | Select-Object -Last 3
       - name: Desktop tests
@@ -44,19 +41,19 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           New-Item dist\results -ItemType Directory -Force | Out-Null
-          tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput -method "*tray*" -method "*elsewhere*" -method "*Switching*" -method "*Resource_use_is_low*" -method "*Without_data*"
+          tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
       - name: Crash details
         if: failure()
         run: |
           Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
       - name: Installer
-        if: false
+        if: always()
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
           ./scripts/build-installer.ps1 -SkipPublish
       - name: Install, upgrade and uninstall
-        if: false
+        if: always()
         run: ./scripts/test-installer.ps1
       # Last, because nothing can unlock the machine again.
       - name: Lock test
@@ -76,7 +73,6 @@ jobs:
             dist/extensions/*.zip
 
   extension:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

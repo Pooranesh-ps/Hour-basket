@@ -27,7 +27,7 @@ Updated 23 December 2026.
 
 ## Test results
 
-Last full run: 104 unit tests, 4 Windows API tests, 22 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
+Last full run: 104 unit tests, 4 Windows API tests, 21 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
 
 ## Bugs found and fixed
 
@@ -35,7 +35,7 @@ Last full run: 104 unit tests, 4 Windows API tests, 22 desktop tests, the lock t
 - Website time stopped while the browser showed a prompt of its own, such as "Save password?".
 - The window could open partly outside a small screen.
 - The published app was 278 MB. Leaving out unused Windows components made it 216 MB.
-- The dashboard could crash when an exported file could not be written.
+- The dashboard could crash when an exported file could not be written. The fix is not covered by a test, because Windows refuses locked files before TimeTrace writes.
 - The extension's messages did not match what the tracker expected.
 
 ## Known problems
