@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
-    <Project Path="src/TimeTrace.Cli/TimeTrace.Cli.csproj" />
+    <Project Path="src/TimeTrace.BrowserBridge/TimeTrace.BrowserBridge.csproj" />
     <Project Path="src/TimeTrace.Core/TimeTrace.Core.csproj" />
     <Project Path="src/TimeTrace.Database/TimeTrace.Database.csproj" />
+    <Project Path="src/TimeTrace.Presentation/TimeTrace.Presentation.csproj" />
+    <Project Path="src/TimeTrace.Tracker/TimeTrace.Tracker.csproj" />
     <Project Path="src/TimeTrace.Tracking/TimeTrace.Tracking.csproj" />
   </Folder>
   <Folder Name="/tests/">

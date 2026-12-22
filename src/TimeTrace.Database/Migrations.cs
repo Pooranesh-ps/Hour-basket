@@ -29,6 +29,48 @@ internal static class Migrations
         CREATE INDEX ix_usage_sessions_end ON usage_sessions (end_utc_ms, start_utc_ms, application_id);
         CREATE INDEX ix_usage_sessions_application ON usage_sessions (application_id);
         """,
+        """
+        ALTER TABLE applications ADD COLUMN is_excluded INTEGER NOT NULL DEFAULT 0;
+
+        DROP INDEX ix_usage_sessions_end;
+        DROP INDEX ix_usage_sessions_application;
+        CREATE INDEX ix_usage_sessions_start ON usage_sessions (start_utc_ms, end_utc_ms, application_id);
+        CREATE INDEX ix_usage_sessions_application ON usage_sessions (application_id, end_utc_ms);
+
+        CREATE TABLE websites (
+            id          INTEGER PRIMARY KEY,
+            domain      TEXT NOT NULL UNIQUE,
+            is_excluded INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE website_sessions (
+            id               TEXT PRIMARY KEY,
+            usage_session_id TEXT NOT NULL REFERENCES usage_sessions (id) ON DELETE CASCADE,
+            website_id       INTEGER NOT NULL REFERENCES websites (id) ON DELETE CASCADE,
+            start_utc_ms     INTEGER NOT NULL,
+            end_utc_ms       INTEGER NOT NULL,
+            CHECK (end_utc_ms > start_utc_ms)
+        ) WITHOUT ROWID;
+
+        CREATE INDEX ix_website_sessions_start
+            ON website_sessions (start_utc_ms, end_utc_ms, website_id, usage_session_id);
+        CREATE INDEX ix_website_sessions_website ON website_sessions (website_id, end_utc_ms);
+        CREATE INDEX ix_website_sessions_usage ON website_sessions (usage_session_id);
+
+        CREATE TABLE idle_sessions (
+            id           TEXT PRIMARY KEY,
+            start_utc_ms INTEGER NOT NULL,
+            end_utc_ms   INTEGER NOT NULL,
+            CHECK (end_utc_ms > start_utc_ms)
+        ) WITHOUT ROWID;
+
+        CREATE INDEX ix_idle_sessions_start ON idle_sessions (start_utc_ms, end_utc_ms);
+
+        CREATE TABLE settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        ) WITHOUT ROWID;
+        """,
     ];
 
     public static void Apply(SqliteConnection connection)

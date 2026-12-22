@@ -3,8 +3,11 @@ using TimeTrace.Core;
 
 namespace TimeTrace.Database;
 
-/// <summary>Stores sessions in a local SQLite file. Not safe for use from several threads at once.</summary>
-public sealed class UsageDatabase : ISessionStore, IDisposable
+/// <summary>
+/// Stores sessions and settings in a local SQLite file. Several processes can open the same file,
+/// but one instance must not be used from several threads at once.
+/// </summary>
+public sealed partial class UsageDatabase : ISessionStore, IDisposable
 {
     private readonly SqliteConnection _connection;
 
@@ -21,11 +24,8 @@ public sealed class UsageDatabase : ISessionStore, IDisposable
         {
             _connection.Open();
 
-            // Write-ahead logging lets reports read while tracking writes, with fewer disk syncs.
-            using var command = _connection.CreateCommand();
-            command.CommandText = "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;";
-            command.ExecuteNonQuery();
-
+            // Write-ahead logging lets the dashboard read while the tracker writes, with fewer disk syncs.
+            Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
             Migrations.Apply(_connection);
         }
         catch
@@ -35,66 +35,41 @@ public sealed class UsageDatabase : ISessionStore, IDisposable
         }
     }
 
-    public void Save(IReadOnlyCollection<UsageSession> sessions)
+    /// <summary>
+    /// Opens the database, and starts a new one if the file is damaged. The damaged file is kept
+    /// next to it so nothing is destroyed.
+    /// </summary>
+    /// <returns>The database, and where a damaged file was moved to, or null.</returns>
+    public static (UsageDatabase Database, string? DamagedCopy) OpenOrRecover(string path, DateTimeOffset now)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        UsageDatabase? database = null;
+        try
+        {
+            database = new UsageDatabase(path);
+            if (database.IsHealthy())
+            {
+                return (database, null);
+            }
+        }
+        catch (SqliteException exception) when (IsDamage(exception))
+        {
+            // Handled below, like a failed check.
+        }
+
+        database?.Dispose();
+        var copy = $"{path}.damaged-{now.UtcDateTime:yyyyMMddHHmmss}";
+        File.Move(path, copy);
+        File.Delete($"{path}-wal");
+        File.Delete($"{path}-shm");
+        return (new UsageDatabase(path), copy);
+    }
+
+    public void Save(SessionBatch batch)
     {
         using var transaction = _connection.BeginTransaction();
-        foreach (var session in sessions)
-        {
-            var start = session.Start.ToUnixTimeMilliseconds();
-            var end = session.End.ToUnixTimeMilliseconds();
-            if (end > start)
-            {
-                Upsert(transaction, session, start, end);
-            }
-            else
-            {
-                Delete(transaction, session.Id);
-            }
-        }
 
-        transaction.Commit();
-    }
-
-    /// <summary>
-    /// Active time per application between two moments, longest first. Sessions that cross either
-    /// end are cut there, so a session over midnight is shared between both days.
-    /// </summary>
-    public IReadOnlyList<AppUsage> GetUsage(DateTimeOffset from, DateTimeOffset to)
-    {
-        using var command = _connection.CreateCommand();
-        command.CommandText =
-            """
-            SELECT a.process_name, a.display_name,
-                   SUM(MIN(s.end_utc_ms, $to) - MAX(s.start_utc_ms, $from)) AS duration_ms
-            FROM usage_sessions s
-            JOIN applications a ON a.id = s.application_id
-            WHERE s.end_utc_ms > $from AND s.start_utc_ms < $to
-            GROUP BY a.id
-            ORDER BY duration_ms DESC, a.display_name
-            """;
-        command.Parameters.AddWithValue("$from", from.ToUnixTimeMilliseconds());
-        command.Parameters.AddWithValue("$to", to.ToUnixTimeMilliseconds());
-
-        var usage = new List<AppUsage>();
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            usage.Add(new AppUsage(
-                reader.GetString(0),
-                reader.GetString(1),
-                TimeSpan.FromMilliseconds(reader.GetInt64(2))));
-        }
-
-        return usage;
-    }
-
-    public void Dispose() => _connection.Dispose();
-
-    private void Upsert(SqliteTransaction transaction, UsageSession session, long start, long end)
-    {
-        using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText =
+        using (var command = CreateCommand(
             """
             INSERT INTO applications (process_name, display_name, executable_path)
             VALUES ($process, $display, $path)
@@ -105,22 +80,129 @@ public sealed class UsageDatabase : ISessionStore, IDisposable
             INSERT INTO usage_sessions (id, application_id, start_utc_ms, end_utc_ms)
             SELECT $id, id, $start, $end FROM applications WHERE process_name = $process
             ON CONFLICT (id) DO UPDATE SET end_utc_ms = excluded.end_utc_ms;
-            """;
-        command.Parameters.AddWithValue("$process", session.App.ProcessName);
-        command.Parameters.AddWithValue("$display", session.App.DisplayName);
-        command.Parameters.AddWithValue("$path", (object?)session.App.ExecutablePath ?? DBNull.Value);
-        command.Parameters.AddWithValue("$id", session.Id.ToString());
-        command.Parameters.AddWithValue("$start", start);
-        command.Parameters.AddWithValue("$end", end);
+            """,
+            transaction))
+        {
+            foreach (var session in batch.Usage.Where(s => IsLongEnough(s.Start, s.End)))
+            {
+                SetInterval(command, session.Id, session.Start, session.End);
+                Set(command, "$process", session.App.ProcessName);
+                Set(command, "$display", session.App.DisplayName);
+                Set(command, "$path", session.App.ExecutablePath);
+                command.ExecuteNonQuery();
+            }
+        }
+
+        using (var command = CreateCommand(
+            """
+            INSERT INTO websites (domain) VALUES ($domain) ON CONFLICT (domain) DO NOTHING;
+
+            INSERT INTO website_sessions (id, usage_session_id, website_id, start_utc_ms, end_utc_ms)
+            SELECT $id, $usage, id, $start, $end FROM websites WHERE domain = $domain
+            ON CONFLICT (id) DO UPDATE SET end_utc_ms = excluded.end_utc_ms;
+            """,
+            transaction))
+        {
+            foreach (var session in batch.Websites.Where(s => IsLongEnough(s.Start, s.End)))
+            {
+                SetInterval(command, session.Id, session.Start, session.End);
+                Set(command, "$usage", session.UsageSessionId.ToString());
+                Set(command, "$domain", session.Domain);
+                command.ExecuteNonQuery();
+            }
+        }
+
+        using (var command = CreateCommand(
+            """
+            INSERT INTO idle_sessions (id, start_utc_ms, end_utc_ms) VALUES ($id, $start, $end)
+            ON CONFLICT (id) DO UPDATE SET end_utc_ms = excluded.end_utc_ms;
+            """,
+            transaction))
+        {
+            foreach (var session in batch.Idle.Where(s => IsLongEnough(s.Start, s.End)))
+            {
+                SetInterval(command, session.Id, session.Start, session.End);
+                command.ExecuteNonQuery();
+            }
+        }
+
+        DeleteEmpty(transaction, "website_sessions", batch.Websites
+            .Where(s => !IsLongEnough(s.Start, s.End)).Select(s => s.Id));
+        DeleteEmpty(transaction, "usage_sessions", batch.Usage
+            .Where(s => !IsLongEnough(s.Start, s.End)).Select(s => s.Id));
+        DeleteEmpty(transaction, "idle_sessions", batch.Idle
+            .Where(s => !IsLongEnough(s.Start, s.End)).Select(s => s.Id));
+
+        transaction.Commit();
+    }
+
+    /// <summary>Deletes all recorded activity. Settings and exclusions are kept.</summary>
+    public void ClearHistory()
+    {
+        using (var transaction = _connection.BeginTransaction())
+        {
+            using var command = CreateCommand(
+                """
+                DELETE FROM website_sessions;
+                DELETE FROM usage_sessions;
+                DELETE FROM idle_sessions;
+                DELETE FROM websites WHERE is_excluded = 0;
+                DELETE FROM applications WHERE is_excluded = 0;
+                """,
+                transaction);
+            command.ExecuteNonQuery();
+            transaction.Commit();
+        }
+
+        // Deleted rows can still be read from the file until it is rewritten.
+        Execute("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+    }
+
+    public void Dispose() => _connection.Dispose();
+
+    private static bool IsDamage(SqliteException exception) =>
+        exception.SqliteErrorCode is 11 /* SQLITE_CORRUPT */ or 26 /* SQLITE_NOTADB */;
+
+    // SQLite stores whole milliseconds, so compare what will be stored.
+    private static bool IsLongEnough(DateTimeOffset start, DateTimeOffset end) =>
+        end.ToUnixTimeMilliseconds() > start.ToUnixTimeMilliseconds();
+
+    private static void Set(SqliteCommand command, string name, object? value)
+    {
+        var index = command.Parameters.IndexOf(name);
+        var parameter = index >= 0 ? command.Parameters[index] : command.Parameters.Add(new SqliteParameter { ParameterName = name });
+        parameter.Value = value ?? DBNull.Value;
+    }
+
+    private static void SetInterval(SqliteCommand command, Guid id, DateTimeOffset start, DateTimeOffset end)
+    {
+        Set(command, "$id", id.ToString());
+        Set(command, "$start", start.ToUnixTimeMilliseconds());
+        Set(command, "$end", end.ToUnixTimeMilliseconds());
+    }
+
+    private bool IsHealthy()
+    {
+        using var command = CreateCommand("PRAGMA quick_check(1)");
+        return command.ExecuteScalar() is "ok";
+    }
+
+    private void DeleteEmpty(SqliteTransaction transaction, string table, IEnumerable<Guid> ids)
+    {
+        using var command = CreateCommand($"DELETE FROM {table} WHERE id = $id", transaction);
+        foreach (var id in ids)
+        {
+            Set(command, "$id", id.ToString());
+            command.ExecuteNonQuery();
+        }
+    }
+
+    private void Execute(string sql)
+    {
+        using var command = CreateCommand(sql);
         command.ExecuteNonQuery();
     }
 
-    private void Delete(SqliteTransaction transaction, Guid id)
-    {
-        using var command = _connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "DELETE FROM usage_sessions WHERE id = $id";
-        command.Parameters.AddWithValue("$id", id.ToString());
-        command.ExecuteNonQuery();
-    }
+    private SqliteCommand CreateCommand(string sql, SqliteTransaction? transaction = null) =>
+        new(sql, _connection, transaction);
 }

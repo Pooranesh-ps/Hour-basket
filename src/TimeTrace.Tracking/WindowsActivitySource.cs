@@ -11,7 +11,35 @@ public sealed unsafe class WindowsActivitySource : IActivitySource
     // Store apps can appear inside a window that belongs to this shared host process.
     private const string StoreAppHost = "ApplicationFrameHost";
 
-    private static readonly string[] LockScreenProcesses = ["LockApp", "LogonUI"];
+    // Parts of Windows that come to the front for a moment but are not apps, and TimeTrace itself.
+    private static readonly HashSet<string> IgnoredProcesses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "LockApp",
+        "LogonUI",
+        "SearchApp",
+        "SearchHost",
+        "ShellExperienceHost",
+        "ShellHost",
+        "StartMenuExperienceHost",
+        "TextInputHost",
+        "TimeTrace",
+        "TimeTrace.Tracker",
+    };
+
+    // File Explorer is a real app, but its process also draws the desktop, taskbar and task switcher.
+    private static readonly HashSet<string> ShellWindowClasses = new(StringComparer.Ordinal)
+    {
+        "ForegroundStaging",
+        "MultitaskingViewFrame",
+        "NotifyIconOverflowWindow",
+        "Progman",
+        "Shell_SecondaryTrayWnd",
+        "Shell_TrayWnd",
+        "TaskListThumbnailWnd",
+        "TopLevelWindowForOverflowXamlIsland",
+        "WorkerW",
+        "XamlExplorerHostIslandWindow",
+    };
 
     private (nint Window, uint ProcessId, AppIdentity App)? _last;
 
@@ -42,7 +70,9 @@ public sealed unsafe class WindowsActivitySource : IActivitySource
             app = hosted == 0 ? null : ProcessResolver.Resolve(hosted);
         }
 
-        if (app is null || LockScreenProcesses.Any(name => IsNamed(app, name)))
+        if (app is null
+            || IgnoredProcesses.Contains(app.ProcessName)
+            || (IsNamed(app, "explorer") && ShellWindowClasses.Contains(GetClassName(window))))
         {
             return null;
         }
@@ -62,6 +92,27 @@ public sealed unsafe class WindowsActivitySource : IActivitySource
         // Both values are 32-bit tick counts that wrap every 49.7 days. Unsigned subtraction handles that.
         var elapsed = unchecked((uint)Environment.TickCount - info.Time);
         return TimeSpan.FromMilliseconds(elapsed);
+    }
+
+    /// <summary>
+    /// Video players and browsers ask Windows to keep the display on while a video plays. There is
+    /// no way to see which app asked, only that one did.
+    /// </summary>
+    public bool IsVideoPlaying()
+    {
+        const int SystemExecutionState = 16;
+        const uint DisplayRequired = 2;
+
+        uint state;
+        return NativeMethods.CallNtPowerInformation(SystemExecutionState, null, 0, &state, sizeof(uint)) == 0
+            && (state & DisplayRequired) != 0;
+    }
+
+    private static string GetClassName(nint window)
+    {
+        const int MaxLength = 256;
+        var name = stackalloc char[MaxLength];
+        return new string(name, 0, NativeMethods.GetClassNameW(window, name, MaxLength));
     }
 
     private static bool IsNamed(AppIdentity app, string processName) =>

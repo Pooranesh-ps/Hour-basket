@@ -28,6 +28,30 @@ public static class ProcessResolver
         }
     }
 
+    /// <summary>The id of the process that started this one, or 0 when it can't be read.</summary>
+    public static unsafe uint GetParentProcessId(uint processId)
+    {
+        var process = NativeMethods.OpenProcess(
+            NativeMethods.ProcessQueryLimitedInformation, inheritHandle: false, processId);
+        if (process == 0)
+        {
+            return 0;
+        }
+
+        try
+        {
+            NativeMethods.ProcessBasicInformation info;
+            return NativeMethods.NtQueryInformationProcess(
+                process, 0, &info, (uint)sizeof(NativeMethods.ProcessBasicInformation), out _) == 0
+                    ? (uint)info.ParentProcessId
+                    : 0;
+        }
+        finally
+        {
+            NativeMethods.CloseHandle(process);
+        }
+    }
+
     private static unsafe string? GetExecutablePath(uint processId)
     {
         var process = NativeMethods.OpenProcess(

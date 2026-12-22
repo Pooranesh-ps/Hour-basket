@@ -8,7 +8,8 @@ public class SessionTrackerTests
     private static readonly AppIdentity Brave = new("brave", "Brave Browser", @"C:\Apps\brave.exe");
     private static readonly AppIdentity Code = new("Code", "Visual Studio Code", @"C:\Apps\Code.exe");
 
-    private readonly SessionTracker _tracker = new(new TrackingOptions());
+    private readonly SessionTracker _tracker = new();
+    private TrackingOptions _options = new();
 
     [Fact]
     public void Staying_in_one_app_makes_one_session()
@@ -82,9 +83,9 @@ public class SessionTrackerTests
         Use(Brave, 0, 30);
         Idle(Code, lastInputSecond: 30, fromSecond: 40, toSecond: 100);
 
-        var sessions = Finish();
-        Assert.Equal(Brave, sessions[0].App);
-        Assert.Equal(TimeSpan.Zero, sessions[1].Duration);
+        var sessions = Finish().Usage;
+        Assert.Equal([Brave, Code], sessions.Select(s => s.App));
+        Assert.Equal(TimeSpan.Zero, sessions.Last().Duration);
     }
 
     [Fact]
@@ -125,43 +126,185 @@ public class SessionTrackerTests
     }
 
     [Fact]
+    public void Idle_time_runs_from_the_last_input_to_the_next()
+    {
+        Use(Brave, 0, 30);
+        Idle(Brave, 30, 31, 200);
+        Use(Brave, 201, 220);
+
+        var idle = Assert.Single(Finish().Idle);
+        Assert.Equal((At(30), At(201)), (idle.Start, idle.End));
+    }
+
+    [Fact]
+    public void Idle_time_does_not_include_sleep()
+    {
+        Use(Brave, 0, 30);
+        Idle(Brave, 30, 31, 200);
+        Idle(Brave, 30, 3600, 3700);
+
+        Assert.Equal(
+            [(At(30), At(200)), (At(3600), At(3700))],
+            Finish().Idle.Select(s => (s.Start, s.End)));
+    }
+
+    [Fact]
+    public void The_idle_threshold_is_reached_exactly_on_time()
+    {
+        Use(Brave, 0, 0);
+        Idle(Brave, 0, 1, 59);
+        Assert.False(_tracker.IsIdle);
+
+        Idle(Brave, 0, 60, 60);
+        Assert.True(_tracker.IsIdle);
+    }
+
+    [Fact]
+    public void Watching_a_video_counts_without_input()
+    {
+        Use(Brave, 0, 10);
+        Idle(Brave, 10, 11, 600, isVideoPlaying: true);
+        Idle(Brave, 10, 601, 900);
+
+        AssertSessions((Brave, 0, 600));
+    }
+
+    [Fact]
+    public void Watching_a_video_does_not_count_when_turned_off()
+    {
+        _options = _options with { CountVideoAsActive = false };
+        Use(Brave, 0, 10);
+        Idle(Brave, 10, 11, 600, isVideoPlaying: true);
+
+        AssertSessions((Brave, 0, 10));
+    }
+
+    [Fact]
+    public void A_display_kept_on_all_night_stops_counting()
+    {
+        _options = _options with { MaxVideoWithoutInput = TimeSpan.FromMinutes(10) };
+        Use(Brave, 0, 0);
+        Idle(Brave, 0, 1, 3600, isVideoPlaying: true);
+
+        AssertSessions((Brave, 0, 599));
+    }
+
+    [Fact]
+    public void Website_time_is_a_breakdown_of_browser_time()
+    {
+        Use(Brave, 0, 3599, "youtube.com");
+        Use(Brave, 3600, 5999, "github.com");
+        Use(Brave, 6000, 7200, "reddit.com");
+
+        var batch = Finish();
+        var browser = Assert.Single(batch.Usage);
+        Assert.Equal(TimeSpan.FromMinutes(120), browser.Duration);
+        Assert.Equal(
+            [("youtube.com", 60.0), ("github.com", 40), ("reddit.com", 20)],
+            batch.Websites.Select(s => (s.Domain, s.Duration.TotalMinutes)));
+        Assert.All(batch.Websites, s => Assert.Equal(browser.Id, s.UsageSessionId));
+    }
+
+    [Fact]
+    public void A_page_without_a_website_is_browser_time_only()
+    {
+        Use(Brave, 0, 9, "github.com");
+        Use(Brave, 10, 19);
+        Use(Brave, 20, 30, "github.com");
+
+        var batch = Finish();
+        Assert.Equal(TimeSpan.FromSeconds(30), Assert.Single(batch.Usage).Duration);
+        Assert.Equal([10.0, 10.0], batch.Websites.Select(s => s.Duration.TotalSeconds));
+    }
+
+    [Fact]
+    public void Website_time_stops_when_the_browser_leaves_the_front()
+    {
+        Use(Brave, 0, 9, "github.com");
+        Use(Code, 10, 100);
+
+        var website = Assert.Single(Finish().Websites);
+        Assert.Equal((At(0), At(10)), (website.Start, website.End));
+    }
+
+    [Fact]
+    public void Website_time_is_cut_back_to_the_last_input_too()
+    {
+        Use(Brave, 0, 30, "github.com");
+        Idle(Brave, 30, 31, 200, domain: "github.com");
+
+        Assert.Equal(At(30), Assert.Single(Finish().Websites).End);
+    }
+
+    [Fact]
     public void Random_activity_never_overlaps_or_exceeds_real_time()
     {
         var random = new Random(20261222);
         AppIdentity?[] apps = [Brave, Code, null];
+        string?[] domains = ["github.com", "youtube.com", null];
         var second = 0;
-        for (var i = 0; i < 5000; i++)
+        for (var i = 0; i < 20_000; i++)
         {
             second += random.Next(20) == 0 ? random.Next(5, 300) : 1;
-            Observe(apps[random.Next(apps.Length)], second, random.Next(0, 80));
+            var app = apps[random.Next(apps.Length)];
+            Observe(
+                app,
+                second,
+                random.Next(0, 80),
+                app == Brave ? domains[random.Next(domains.Length)] : null,
+                random.Next(10) == 0);
         }
 
-        var sessions = Finish();
-        Assert.All(sessions, s => Assert.True(s.Duration >= TimeSpan.Zero));
-        Assert.All(sessions.Zip(sessions.Skip(1)), pair => Assert.True(pair.First.End <= pair.Second.Start));
-        Assert.True(sessions.Sum(s => s.Duration.TotalSeconds) <= second);
+        var batch = Finish();
+        var counted = batch.Usage.Select(s => (s.Start, s.End))
+            .Concat(batch.Idle.Select(s => (s.Start, s.End)))
+            .Where(s => s.End > s.Start)
+            .Order()
+            .ToList();
+        Assert.All(counted.Zip(counted.Skip(1)), pair => Assert.True(pair.First.End <= pair.Second.Start));
+        Assert.All(batch.Usage, s => Assert.True(s.Duration >= TimeSpan.Zero));
+
+        var browsers = batch.Usage.ToDictionary(s => s.Id);
+        Assert.NotEmpty(batch.Websites);
+        foreach (var visits in batch.Websites.Where(s => s.Duration > TimeSpan.Zero).GroupBy(s => s.UsageSessionId))
+        {
+            var browser = browsers[visits.Key];
+            var ordered = visits.OrderBy(s => s.Start).ToList();
+            Assert.True(ordered[0].Start >= browser.Start && ordered[^1].End <= browser.End);
+            Assert.All(ordered.Zip(ordered.Skip(1)), pair => Assert.True(pair.First.End <= pair.Second.Start));
+        }
     }
 
-    private void Use(AppIdentity? app, int fromSecond, int toSecond)
+    private static DateTimeOffset At(int second) => Start.AddSeconds(second);
+
+    private void Use(AppIdentity? app, int fromSecond, int toSecond, string? domain = null)
     {
         for (var second = fromSecond; second <= toSecond; second++)
         {
-            Observe(app, second, idleSeconds: 0);
+            Observe(app, second, idleSeconds: 0, domain);
         }
     }
 
-    private void Idle(AppIdentity? app, int lastInputSecond, int fromSecond, int toSecond)
+    private void Idle(
+        AppIdentity? app,
+        int lastInputSecond,
+        int fromSecond,
+        int toSecond,
+        bool isVideoPlaying = false,
+        string? domain = null)
     {
         for (var second = fromSecond; second <= toSecond; second++)
         {
-            Observe(app, second, second - lastInputSecond);
+            Observe(app, second, second - lastInputSecond, domain, isVideoPlaying);
         }
     }
 
-    private void Observe(AppIdentity? app, int second, int idleSeconds) =>
-        _tracker.Observe(new ActivitySample(Start.AddSeconds(second), app, TimeSpan.FromSeconds(idleSeconds)));
+    private void Observe(
+        AppIdentity? app, int second, int idleSeconds, string? domain = null, bool isVideoPlaying = false) =>
+        _tracker.Observe(
+            new ActivitySample(At(second), app, domain, TimeSpan.FromSeconds(idleSeconds), isVideoPlaying), _options);
 
-    private IReadOnlyList<UsageSession> Finish()
+    private SessionBatch Finish()
     {
         _tracker.Stop();
         return _tracker.TakeClosed();
@@ -169,6 +312,6 @@ public class SessionTrackerTests
 
     private void AssertSessions(params (AppIdentity App, int From, int To)[] expected) =>
         Assert.Equal(
-            expected.Select(e => (e.App, Start.AddSeconds(e.From), Start.AddSeconds(e.To))),
-            Finish().Select(s => (s.App, s.Start, s.End)));
+            expected.Select(e => (e.App, At(e.From), At(e.To))),
+            Finish().Usage.Select(s => (s.App, s.Start, s.End)));
 }

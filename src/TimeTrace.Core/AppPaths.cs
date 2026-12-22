@@ -1,0 +1,37 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace TimeTrace.Core;
+
+/// <summary>Where TimeTrace keeps its data, shared by the tracker, the dashboard and the browser host.</summary>
+public sealed class AppPaths
+{
+    /// <summary>Overrides the data folder, so tests never touch real history.</summary>
+    public const string DataFolderVariable = "TIMETRACE_DATA";
+
+    public AppPaths(string dataFolder)
+    {
+        DataFolder = Path.GetFullPath(dataFolder);
+
+        // Pipe names are shared by everyone on the computer. The folder is different for each user.
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(DataFolder.ToUpperInvariant()));
+        PipeName = $"TimeTrace-{Convert.ToHexString(hash, 0, 8)}";
+    }
+
+    public string DataFolder { get; }
+
+    public string DatabasePath => Path.Combine(DataFolder, "timetrace.db");
+
+    public string LogPath => Path.Combine(DataFolder, "tracker.log");
+
+    public string PipeName { get; }
+
+    public static AppPaths ForCurrentUser()
+    {
+        var folder = Environment.GetEnvironmentVariable(DataFolderVariable);
+        return new AppPaths(string.IsNullOrWhiteSpace(folder)
+            ? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TimeTrace")
+            : folder);
+    }
+}

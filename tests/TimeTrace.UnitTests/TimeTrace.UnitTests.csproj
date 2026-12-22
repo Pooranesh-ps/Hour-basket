@@ -12,6 +12,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/TimeTrace.Database/TimeTrace.Database.csproj" />
+    <ProjectReference Include="../../src/TimeTrace.BrowserBridge/TimeTrace.BrowserBridge.csproj" />
+    <ProjectReference Include="../../src/TimeTrace.Presentation/TimeTrace.Presentation.csproj" />
   </ItemGroup>
 </Project>
