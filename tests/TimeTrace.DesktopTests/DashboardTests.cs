@@ -299,20 +299,39 @@ public sealed class DashboardTests : DesktopTest
             await Task.Delay(500, TestContext.Current.CancellationToken);
         }
 
-        var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
-        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\" {icon.Properties.AutomationId.ValueOrDefault}");
-        icon.RightClick();
-        var item = await Installation.WaitForAsync(
-            () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
-                c => c.ByControlType(ControlType.MenuItem).And(c.ByName(command)))),
-            $"\"{command}\" in the tray menu");
-        item.Click();
-        Keyboard.Type(VirtualKeyShort.ESCAPE); // Closes the hidden icons.
-        await Task.Delay(500, TestContext.Current.CancellationToken);
+        for (var attempt = 1; ; attempt++)
+        {
+            var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
+            Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\" at {icon.BoundingRectangle}");
+            icon.RightClick();
+            try
+            {
+                // Looking through the whole desktop can take longer than the wait when browsers have been open.
+                var item = await Installation.WaitForAsync(
+                    () => Task.FromResult(Desktop.FindOpenMenu() is var menu and not 0
+                        ? _automation.FromHandle(menu).FindFirstDescendant(c => c.ByControlType(ControlType.MenuItem).And(c.ByName(command)))
+                        : null),
+                    $"\"{command}\" in the tray menu",
+                    10);
+                item.Click();
+                break;
+            }
+            catch (TimeoutException) when (attempt < 3)
+            {
+                Console.WriteLine($"Measured no \"{command}\" on attempt {attempt}. Menu open: {Desktop.FindOpenMenu() != 0}, front window: \"{Desktop.FrontTitle}\"");
+            }
+            finally
+            {
+                Keyboard.Type(VirtualKeyShort.ESCAPE); // Closes the hidden icons, and a menu that was not used.
+                await Task.Delay(500, TestContext.Current.CancellationToken);
+            }
+        }
     }
 
-    /// <summary>Windows hides new icons behind an arrow in the taskbar.</summary>
-    /// <summary>Leaves out the dashboard's own button in the taskbar, which has the same name.</summary>
+    /// <summary>
+    /// Windows hides new icons behind an arrow in the taskbar.
+    /// Leaves out the dashboard's own button in the taskbar, which has the same name.
+    /// </summary>
     private List<AutomationElement> FindTrayIcons()
     {
         foreach (var name in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow", "Shell_TrayWnd" })

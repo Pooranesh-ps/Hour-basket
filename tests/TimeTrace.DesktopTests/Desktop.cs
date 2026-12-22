@@ -57,6 +57,14 @@ internal static class Desktop
                 .FirstOrDefault(window => IsMatch(window, matches))),
             what);
 
+    public static string FrontTitle => GetTitle(GetForegroundWindow());
+
+    /// <summary>The menu that is open anywhere on the desktop, or 0. Windows gives every menu this class.</summary>
+    public static nint FindOpenMenu() => FindWindow("#32768", null);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern nint FindWindow(string? className, string? title);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
 
