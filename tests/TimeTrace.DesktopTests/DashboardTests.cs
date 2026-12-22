@@ -275,7 +275,18 @@ public sealed class DashboardTests : DesktopTest
 
     private async Task ChooseInTrayAsync(string command)
     {
-        await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
+        try
+        {
+            await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon", 15);
+        }
+        catch (TimeoutException)
+        {
+            var buttons = _automation.GetDesktop().FindAllChildren()
+                .Where(w => w.Properties.ClassName.ValueOrDefault is "TopLevelWindowForOverflowXamlIsland" or "Shell_TrayWnd")
+                .SelectMany(w => w.FindAllDescendants(c => c.ByControlType(ControlType.Button)))
+                .Select(b => $"{b.Properties.Name.ValueOrDefault} ({b.Properties.AutomationId.ValueOrDefault}, hidden: {b.IsOffscreen})");
+            Assert.Fail($"No tray icon among: {string.Join("; ", buttons)}");
+        }
 
         // An icon left by a program that was killed disappears when the mouse moves over it.
         foreach (var old in Enumerable.Reverse(FindTrayIcons()))
@@ -289,7 +300,7 @@ public sealed class DashboardTests : DesktopTest
         }
 
         var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
-        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\"");
+        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\" {icon.Properties.AutomationId.ValueOrDefault}");
         icon.RightClick();
         var item = await Installation.WaitForAsync(
             () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
@@ -301,14 +312,17 @@ public sealed class DashboardTests : DesktopTest
     }
 
     /// <summary>Windows hides new icons behind an arrow in the taskbar.</summary>
-    /// <summary>Icons are named after their tip. The dashboard's taskbar button has no colon.</summary>
+    /// <summary>Leaves out the dashboard's own button in the taskbar, which has the same name.</summary>
     private List<AutomationElement> FindTrayIcons()
     {
         foreach (var name in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow", "Shell_TrayWnd" })
         {
             var icons = _automation.GetDesktop().FindFirstChild(c => c.ByClassName(name))
                 ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
-                .Where(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace: ", StringComparison.Ordinal) == true && !b.IsOffscreen)
+                .Where(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace", StringComparison.Ordinal) == true
+                    && b.Properties.AutomationId.ValueOrDefault?.StartsWith("Appid:", StringComparison.OrdinalIgnoreCase) != true
+                    && !b.Name.Contains("running window", StringComparison.Ordinal)
+                    && !b.IsOffscreen)
                 .ToList();
             if (icons is { Count: > 0 })
             {
