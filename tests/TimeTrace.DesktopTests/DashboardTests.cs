@@ -161,15 +161,8 @@ public sealed class DashboardTests : DesktopTest
         {
             var path = Path.Combine(_installation.Paths.DataFolder, $"{header.Replace(',', '-')}.csv");
             await SaveReportAsync(window, item, path);
-            try
-            {
-                await Installation.WaitForAsync(
-                    () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file", 15);
-            }
-            catch (TimeoutException)
-            {
-                Assert.Fail($"Not saved. Files: {string.Join(", ", Directory.GetFiles(_installation.Paths.DataFolder))}. Window: {Describe(window)}");
-            }
+            await Installation.WaitForAsync(
+                () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file", 15);
 
             await Task.Delay(500, TestContext.Current.CancellationToken);
             var text = await File.ReadAllLinesAsync(path, TestContext.Current.CancellationToken);
@@ -185,17 +178,17 @@ public sealed class DashboardTests : DesktopTest
         var window = await OpenAsync(sample: true, AppTheme.Light);
         Select(window, "Reports");
         var path = Path.Combine(_installation.Paths.DataFolder, "saved.csv");
-        await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.Read))
+        await using (new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite))
         {
             await SaveReportAsync(window, "Totals for this period (CSV)", path);
 
-            await Task.Delay(4000, TestContext.Current.CancellationToken);
-            foreach (var dialog in _automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770")))
-            {
-                Console.WriteLine($"Measured dialog \"{dialog.Name}\": {Describe(dialog)}");
-            }
-
-            Console.WriteLine($"Measured window: {Describe(window)}");
+            // Windows itself refuses files that are fully locked. This one passes its check and fails later.
+            var replace = await Installation.WaitForAsync(
+                () => Task.FromResult(_automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770"))
+                    .Select(dialog => dialog.FindFirstDescendant(c => c.ByControlType(ControlType.Button).And(c.ByName("Yes"))))
+                    .FirstOrDefault(button => button is not null)),
+                "the question about replacing");
+            replace.AsButton().Invoke();
             await FindAsync(window, "The file could not be saved");
         }
     }
@@ -219,9 +212,6 @@ public sealed class DashboardTests : DesktopTest
 
     private static bool IsFileName(AutomationElement box) =>
         box.Properties.Name.ValueOrDefault?.StartsWith("File name", StringComparison.OrdinalIgnoreCase) == true;
-
-    private static string Describe(AutomationElement dialog) => string.Join("; ", dialog.FindAllDescendants()
-        .Select(e => $"{e.Properties.ControlType.ValueOrDefault} {e.Properties.AutomationId.ValueOrDefault} {e.Properties.Name.ValueOrDefault}").Take(80));
 
     [Fact]
     public async Task Start_with_Windows_registers_a_command_that_starts_the_tracker()
