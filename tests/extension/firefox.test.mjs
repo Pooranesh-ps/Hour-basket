@@ -19,6 +19,7 @@ let session;
 async function send(method, command, body) {
   const response = await fetch(`http://127.0.0.1:${PORT}${command}`, {
     method,
+    headers: { "content-type": "application/json" },
     body: method === "POST" ? JSON.stringify(body ?? {}) : undefined,
   });
   const { value } = await response.json();
