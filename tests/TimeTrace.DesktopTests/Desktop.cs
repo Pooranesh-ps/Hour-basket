@@ -36,9 +36,15 @@ internal static class Desktop
     public static async Task UseAsync(TimeSpan time)
     {
         var clock = Stopwatch.StartNew();
+        var last = "";
         while (clock.Elapsed < time)
         {
             Touch();
+            if (GetTitle(GetForegroundWindow()) is var title && title != last)
+            {
+                Console.WriteLine($"Actual front window {DateTimeOffset.UtcNow:mm:ss.f}: {last = title}");
+            }
+
             await Task.Delay(250);
         }
     }
@@ -56,6 +62,15 @@ internal static class Desktop
 
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(nint window, char[] text, int length);
+
+    private static string GetTitle(nint window)
+    {
+        var text = new char[200];
+        return new string(text, 0, GetWindowText(window, text, text.Length));
+    }
 
     private static bool IsMatch(Window window, Func<Window, bool> matches)
     {

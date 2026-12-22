@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
@@ -23,7 +24,8 @@ public sealed class DashboardTests : IDisposable
     [Fact]
     public async Task Without_data_the_dashboard_says_so()
     {
-        var window = await OpenAsync(sample: false, AppTheme.Light);
+        // Paused, because the dashboard itself would be recorded within seconds.
+        var window = await OpenAsync(sample: false, AppTheme.Light, isPaused: true);
 
         await WaitForTextAsync(window, "Nothing recorded yet today. Your time appears here as you use your computer.");
         await CaptureAsync(window, "empty");
@@ -143,9 +145,19 @@ public sealed class DashboardTests : IDisposable
 
     private static Task<AutomationElement> FindAsync(Window window, string name, ControlType? type = null) =>
         Installation.WaitForAsync(
-            () => Task.FromResult(type is { } wanted
-                ? window.FindFirstDescendant(c => c.ByControlType(wanted).And(c.ByName(name)))
-                : window.FindFirstDescendant(c => c.ByName(name))),
+            () =>
+            {
+                try
+                {
+                    return Task.FromResult(type is { } wanted
+                        ? window.FindFirstDescendant(c => c.ByControlType(wanted).And(c.ByName(name)))
+                        : window.FindFirstDescendant(c => c.ByName(name)));
+                }
+                catch (COMException)
+                {
+                    return Task.FromResult<AutomationElement?>(null); // The page changed while it was being read.
+                }
+            },
             $"\"{name}\"",
             seconds: 20)!;
 
@@ -162,11 +174,11 @@ public sealed class DashboardTests : IDisposable
         }
     }
 
-    private async Task<Window> OpenAsync(bool sample, AppTheme theme)
+    private async Task<Window> OpenAsync(bool sample, AppTheme theme, bool isPaused = false)
     {
         using (var database = _installation.OpenDatabase())
         {
-            database.SaveSettings(new UserSettings { Theme = theme });
+            database.SaveSettings(new UserSettings { Theme = theme, IsPaused = isPaused });
             if (sample)
             {
                 SampleData.Fill(database, DateTime.Now);

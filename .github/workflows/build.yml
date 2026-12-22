@@ -17,6 +17,8 @@ env:
 
 jobs:
   windows:
+    permissions:
+      contents: write
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -38,16 +40,29 @@ jobs:
         run: |
           New-Item dist\results -ItemType Directory -Force | Out-Null
           tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+      - name: Keep results
+        if: always() && github.ref == 'refs/heads/desktop'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan results-${{ github.run_id }}
+          git rm -rfq --cached .
+          git add -f dist/results
+          git commit -qm "Desktop test results"
+          git push -q origin results-${{ github.run_id }}
+          git checkout -qf ${{ github.sha }}
       - name: Crash details
         if: failure()
         run: |
           Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
       - name: Installer
+        if: always()
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
           ./scripts/build-installer.ps1 -SkipPublish
       - name: Install, upgrade and uninstall
+        if: always()
         run: ./scripts/test-installer.ps1
       - uses: actions/upload-artifact@v7
         if: always()
@@ -85,7 +100,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: TimeTrace-installer
           path: files
