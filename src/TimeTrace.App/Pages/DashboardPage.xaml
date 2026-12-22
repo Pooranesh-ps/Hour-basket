@@ -1,0 +1,82 @@
+<Page
+    x:Class="TimeTrace.App.Pages.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TimeTrace.App.Controls"
+    xmlns:p="using:TimeTrace.Presentation">
+    <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+        <Grid x:Name="Layout" MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup>
+                    <VisualState x:Name="Wide">
+                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
+                    </VisualState>
+                    <VisualState x:Name="Narrow">
+                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Target="Tops.(Grid.Row)" Value="1" />
+                            <Setter Target="Tops.(Grid.Column)" Value="0" />
+                            <Setter Target="Tops.(Grid.ColumnSpan)" Value="2" />
+                            <Setter Target="Total.(Grid.ColumnSpan)" Value="2" />
+                            <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
+                            <Setter Target="WebsitesPanel.(Grid.Row)" Value="4" />
+                            <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
+                            <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+
+            <StackPanel x:Name="Total" Margin="0,0,0,8">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="Today" />
+                <TextBlock x:Name="TotalText" Margin="-3,8,0,0" AutomationProperties.AutomationId="TotalToday" FontSize="60" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                <TextBlock x:Name="ComparisonText" Style="{StaticResource MutedStyle}" />
+            </StackPanel>
+            <Grid x:Name="Tops" Grid.Column="1" Margin="0,0,0,12" VerticalAlignment="Bottom" ColumnDefinitions="*,*" ColumnSpacing="24">
+                <StackPanel Spacing="4">
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used app" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <controls:AppIcon x:Name="TopAppIcon" />
+                        <TextBlock x:Name="TopAppText" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock x:Name="TopAppTime" Style="{StaticResource MutedStyle}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used website" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <controls:AppIcon x:Name="TopWebsiteIcon" IsWebsite="True" />
+                        <TextBlock x:Name="TopWebsiteText" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock x:Name="TopWebsiteTime" Style="{StaticResource MutedStyle}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="By hour" />
+                    <controls:BarChart x:Name="Chart" Height="190" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="AppsPanel" Grid.Row="3" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Applications" />
+                    <controls:UsageList x:Name="Apps" EmptyMessage="Your apps appear here as you use them." />
+                </StackPanel>
+            </Border>
+            <Border x:Name="WebsitesPanel" Grid.Row="3" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Websites" />
+                    <controls:UsageList x:Name="Websites" EmptyMessage="Add the browser extension to see which websites you use. You can find it in Settings." />
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="RecentPanel" Grid.Row="5" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Recent activity" />
+                    <controls:TimelineList x:Name="Recent" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</Page>

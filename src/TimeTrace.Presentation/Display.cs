@@ -38,13 +38,8 @@ public static class Display
         return $"{Duration(difference.Duration())} {(difference > TimeSpan.Zero ? "more" : "less")} than {previousName}";
     }
 
-    public static string LastUsed(DateTimeOffset? time, DateTimeOffset now, TimeZoneInfo zone)
+    public static string LastUsed(DateTimeOffset used, DateTimeOffset now, TimeZoneInfo zone)
     {
-        if (time is not { } used)
-        {
-            return "";
-        }
-
         var ago = now - used;
         if (ago < TimeSpan.FromMinutes(2))
         {

@@ -1,0 +1,88 @@
+<Page
+    x:Class="TimeTrace.App.Pages.ReportsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TimeTrace.App.Controls"
+    xmlns:p="using:TimeTrace.Presentation">
+    <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+        <Grid MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup>
+                    <VisualState>
+                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
+                    </VisualState>
+                    <VisualState>
+                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
+                            <Setter Target="WebsitesPanel.(Grid.Row)" Value="5" />
+                            <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
+                            <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
+
+            <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="Reports" />
+                <DropDownButton x:Name="Export" Grid.Column="1" Content="Export">
+                    <DropDownButton.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuFlyoutItem Click="OnExportReportClick" Text="Totals for this period (CSV)" />
+                            <MenuFlyoutItem Click="OnExportSessionsClick" Text="Every session in this period (CSV)" />
+                        </MenuFlyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
+            </Grid>
+            <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
+                <SelectorBar x:Name="Kind" Margin="-12,0,0,0" SelectionChanged="OnKindChanged">
+                    <SelectorBarItem Text="Day" />
+                    <SelectorBarItem IsSelected="True" Text="Week" />
+                    <SelectorBarItem Text="Month" />
+                </SelectorBar>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button AutomationProperties.Name="Previous period" Click="OnPreviousClick"><FontIcon FontSize="12" Glyph="&#xE76B;" /></Button>
+                    <TextBlock x:Name="PeriodText" MinWidth="170" VerticalAlignment="Center" HorizontalTextAlignment="Center" />
+                    <Button x:Name="Next" AutomationProperties.Name="Next period" Click="OnNextClick"><FontIcon FontSize="12" Glyph="&#xE76C;" /></Button>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,*,*" ColumnSpacing="24">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Active time" />
+                    <TextBlock x:Name="ActiveText" AutomationProperties.AutomationId="ReportActive" Style="{StaticResource TitleTextBlockStyle}" />
+                    <TextBlock x:Name="ComparisonText" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel x:Name="Average" Grid.Column="1">
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Daily average" />
+                    <TextBlock x:Name="AverageText" Style="{StaticResource TitleTextBlockStyle}" />
+                </StackPanel>
+                <StackPanel x:Name="Idle" Grid.Column="2">
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Idle time" />
+                    <TextBlock x:Name="IdleText" Style="{StaticResource TitleTextBlockStyle}" />
+                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Not part of active time" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Active time" />
+                    <controls:BarChart x:Name="Chart" Height="220" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+            <Border x:Name="AppsPanel" Grid.Row="4" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Applications" />
+                    <controls:UsageList x:Name="Apps" EmptyMessage="Nothing recorded in this period." />
+                </StackPanel>
+            </Border>
+            <Border x:Name="WebsitesPanel" Grid.Row="4" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Websites" />
+                    <TextBlock x:Name="UnknownText" Margin="0,-8,0,8" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                    <controls:UsageList x:Name="Websites" EmptyMessage="No website data for this period." />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</Page>

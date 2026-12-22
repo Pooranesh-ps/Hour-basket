@@ -1,0 +1,31 @@
+<Page
+    x:Class="TimeTrace.App.Pages.HistoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TimeTrace.App.Controls"
+    xmlns:p="using:TimeTrace.Presentation">
+    <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+        <StackPanel MaxWidth="1080" Spacing="20">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <controls:AppIcon x:Name="Icon" Width="32" Height="32" />
+                <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+            </StackPanel>
+            <TextBlock x:Name="SummaryText" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
+            <Border Style="{StaticResource PanelStyle}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Last 30 days" />
+                    <controls:BarChart x:Name="Chart" Height="220" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource PanelStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                    <StackPanel>
+                        <TextBlock x:Name="TrackTitle" />
+                        <TextBlock x:Name="TrackHelp" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ToggleSwitch x:Name="Track" Grid.Column="1" MinWidth="0" Toggled="OnTrackToggled" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

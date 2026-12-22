@@ -1,0 +1,95 @@
+using System.Diagnostics;
+using TimeTrace.Core;
+using TimeTrace.Core.Messaging;
+using TimeTrace.Database;
+
+[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+
+namespace TimeTrace.DesktopTests;
+
+/// <summary>Runs the published programs against a temporary data folder.</summary>
+internal sealed class Installation : IDisposable
+{
+    private readonly List<Process> _processes = [];
+
+    public Installation()
+    {
+        Paths = new AppPaths(Directory.CreateTempSubdirectory("timetrace-desktop-").FullName);
+        Client = new TrackerClient(Paths.PipeName);
+    }
+
+    public static string AppFolder { get; } =
+        Environment.GetEnvironmentVariable("TIMETRACE_APP") ?? FindInRepository(Path.Combine("dist", "app"));
+
+    public AppPaths Paths { get; }
+
+    public TrackerClient Client { get; }
+
+    public static string FindInRepository(string path)
+    {
+        var folder = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(folder, "TimeTrace.slnx")))
+        {
+            folder = Path.GetDirectoryName(folder) ?? throw new DirectoryNotFoundException("Not in the repository.");
+        }
+
+        return Path.Combine(folder, path);
+    }
+
+    public Process Start(string file, params string[] arguments)
+    {
+        var path = File.Exists(Path.Combine(AppFolder, file)) ? Path.Combine(AppFolder, file) : file;
+        var start = new ProcessStartInfo(path, arguments) { UseShellExecute = false };
+        start.Environment[AppPaths.DataFolderVariable] = Paths.DataFolder;
+        var process = Process.Start(start)!;
+        _processes.Add(process);
+        return process;
+    }
+
+    public async Task<Process> StartTrackerAsync()
+    {
+        var tracker = Start("TimeTrace.Tracker.exe");
+        Assert.NotNull(await WaitForAsync(() => Client.SendAsync(RequestType.Status), "the tracker to answer"));
+        return tracker;
+    }
+
+    public UsageDatabase OpenDatabase() => new(Paths.DatabasePath);
+
+    public static async Task<T> WaitForAsync<T>(Func<Task<T?>> check, string what, int seconds = 30)
+        where T : class
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.Elapsed < TimeSpan.FromSeconds(seconds))
+        {
+            if (await check() is { } result)
+            {
+                return result;
+            }
+
+            await Task.Delay(200);
+        }
+
+        throw new TimeoutException($"Timed out waiting for {what}.");
+    }
+
+    public void Dispose()
+    {
+        foreach (var process in _processes)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit(10_000);
+            }
+
+            process.Dispose();
+        }
+
+        var log = Paths.LogPath;
+        if (File.Exists(log))
+        {
+            TestContext.Current.SendDiagnosticMessage(File.ReadAllText(log));
+            Console.WriteLine($"Tracker log: {File.ReadAllText(log)}");
+        }
+    }
+}

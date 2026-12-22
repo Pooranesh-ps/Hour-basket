@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TimeTrace.App/TimeTrace.App.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="src/TimeTrace.BrowserBridge/TimeTrace.BrowserBridge.csproj" />
     <Project Path="src/TimeTrace.Core/TimeTrace.Core.csproj" />
     <Project Path="src/TimeTrace.Database/TimeTrace.Database.csproj" />
@@ -8,6 +11,7 @@
     <Project Path="src/TimeTrace.Tracking/TimeTrace.Tracking.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TimeTrace.DesktopTests/TimeTrace.DesktopTests.csproj" />
     <Project Path="tests/TimeTrace.UnitTests/TimeTrace.UnitTests.csproj" />
     <Project Path="tests/TimeTrace.WindowsTests/TimeTrace.WindowsTests.csproj" />
   </Folder>

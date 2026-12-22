@@ -2,22 +2,61 @@ name: Build and test
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Build
+        run: dotnet build --configuration Release
+      - name: Unit tests
+        run: dotnet test --project tests/TimeTrace.UnitTests --no-build --configuration Release
+      - name: Windows API tests
+        run: dotnet test --project tests/TimeTrace.WindowsTests --no-build --configuration Release
+      - name: Publish
+        run: ./scripts/publish.ps1
+      - name: Desktop tests
+        env:
+          TIMETRACE_RESULTS: ${{ github.workspace }}\dist\results
+        run: |
+          New-Item dist\results -ItemType Directory -Force | Out-Null
+          tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-test-results
+          path: dist/results
+          if-no-files-found: ignore
+
+  extension:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet build --configuration Release
-      - run: dotnet test --no-build --configuration Release
-      - name: Check that the command line app starts
-        run: dotnet run --project src/TimeTrace.Cli --no-build --configuration Release -- report
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: dotnet build src/TimeTrace.BrowserBridge
+      - run: python3 scripts/build-extensions.py
+      - run: npm ci && npx playwright install --with-deps chromium && npm test
+        working-directory: tests/extension

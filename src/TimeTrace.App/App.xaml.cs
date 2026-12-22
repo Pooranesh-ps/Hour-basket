@@ -1,0 +1,38 @@
+using System.Globalization;
+using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
+using TimeTrace.App.Services;
+using TimeTrace.Core;
+
+namespace TimeTrace.App;
+
+public partial class App : Application
+{
+    private MainWindow? _window;
+
+    public App()
+    {
+        InitializeComponent();
+        Session = new AppSession(AppPaths.ForCurrentUser());
+    }
+
+    public static new App Current => (App)Application.Current;
+
+    public AppSession Session { get; }
+
+    public MainWindow Window => _window ?? throw new InvalidOperationException("The window is not open yet.");
+
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        // The tracker creates or repairs the database, so it goes first.
+        await Session.StartAsync();
+
+        _window = new MainWindow();
+        _window.Closed += (_, _) => Session.Dispose();
+        AppInstance.GetCurrent().Activated += (_, _) => _window.DispatcherQueue.TryEnqueue(_window.BringToFront);
+        _window.Activate();
+    }
+
+    public static string Version =>
+        typeof(App).Assembly.GetName().Version?.ToString(3) ?? 0.ToString(CultureInfo.InvariantCulture);
+}

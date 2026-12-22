@@ -1,3 +1,4 @@
+using System.Globalization;
 using TimeTrace.Core;
 using TimeTrace.Database;
 
@@ -16,12 +17,38 @@ public sealed record DashboardData(
     IReadOnlyList<ChartBar> Hours,
     IReadOnlyList<UsageRow> Apps,
     IReadOnlyList<UsageRow> Websites,
-    IReadOnlyList<TimelineEntry> Recent);
+    IReadOnlyList<TimelineRow> Recent);
+
+/// <summary>Back-to-back use of one app, shown as one line.</summary>
+/// <param name="Active">Time used, which leaves out short breaks between <paramref name="Start"/> and the end.</param>
+/// <param name="Websites">Websites in order of their first visit. Their time is part of Active.</param>
+public sealed record TimelineRow(
+    AppIdentity App, DateTime Start, DateTime End, TimeSpan Active, IReadOnlyList<TimelineSite> Websites)
+{
+    public string StartText => Start.ToString("t", CultureInfo.CurrentCulture);
+
+    public string DurationText => Display.Duration(Active);
+
+    public bool Equals(TimelineRow? other) => other is not null
+        && (App, Start, End, Active) == (other.App, other.Start, other.End, other.Active)
+        && Websites.SequenceEqual(other.Websites);
+
+    public override int GetHashCode() => HashCode.Combine(App, Start, End, Active);
+}
+
+public sealed record TimelineSite(string Domain, DateTime Start, TimeSpan Duration)
+{
+    public string StartText => Start.ToString("t", CultureInfo.CurrentCulture);
+
+    public string DurationText => Display.Duration(Duration);
+}
 
 /// <summary>A name with its time and its share of a total.</summary>
 /// <param name="Share">From 0 to 1.</param>
 public sealed record UsageRow(string Name, AppIdentity App, string? Domain, TimeSpan Duration, double Share)
 {
+    public bool IsWebsite => Domain is not null;
+
     public string DurationText => Display.Duration(Duration);
 
     public string ShareText => Display.Percent(Share);
@@ -31,10 +58,26 @@ public sealed record UsageRow(string Name, AppIdentity App, string? Domain, Time
 }
 
 public sealed record AppRow(
-    AppIdentity App, TimeSpan Today, TimeSpan Week, TimeSpan Month, double ShareOfWeek, DateTimeOffset? LastUsed);
+    AppIdentity App, TimeSpan Today, TimeSpan Week, TimeSpan Month, double ShareOfWeek, string LastUsedText)
+{
+    public string TodayText => Display.Duration(Today);
+
+    public string WeekText => Display.Duration(Week);
+
+    public string MonthText => Display.Duration(Month);
+
+    public string ShareText => Display.Percent(ShareOfWeek);
+}
 
 public sealed record WebsiteRow(
-    string Domain, AppIdentity Browser, TimeSpan Today, TimeSpan Week, TimeSpan Month, DateTimeOffset? LastUsed);
+    string Domain, AppIdentity Browser, TimeSpan Today, TimeSpan Week, TimeSpan Month, string LastUsedText)
+{
+    public string TodayText => Display.Duration(Today);
+
+    public string WeekText => Display.Duration(Week);
+
+    public string MonthText => Display.Duration(Month);
+}
 
 public enum UsageSort
 {
@@ -61,3 +104,11 @@ public sealed record ReportData(
 /// <summary>The last 30 days of one app or website.</summary>
 public sealed record HistoryData(
     TimeSpan Total, TimeSpan DailyAverage, int DaysUsed, IReadOnlyList<ChartBar> Days);
+
+/// <summary>An app or website that is never tracked. It is a website when there is a domain.</summary>
+public sealed record Exclusion(string Name, AppIdentity App, string? Domain)
+{
+    public bool IsWebsite => Domain is not null;
+
+    public string RemoveLabel => $"Track {Name} again";
+}

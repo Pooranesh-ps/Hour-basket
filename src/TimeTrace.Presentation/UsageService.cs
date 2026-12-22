@@ -11,6 +11,12 @@ public sealed class UsageService(
     private const int HistoryDays = 30;
     private const int TopCount = 5;
 
+    /// <summary>Sessions below this are mostly passing through a window on the way to another.</summary>
+    private static readonly TimeSpan ShortSession = TimeSpan.FromSeconds(30);
+
+    /// <summary>A break up to this long does not start a new line in the timeline.</summary>
+    private static readonly TimeSpan ShortBreak = TimeSpan.FromMinutes(5);
+
     public TimeZoneInfo Zone => zone;
 
     public DateTimeOffset Now => clock.GetUtcNow();
@@ -43,7 +49,7 @@ public sealed class UsageService(
             GetHours(timeline, range),
             ToRows(apps, totals.Active).Take(TopCount).ToList(),
             ToRows(MergeBrowsers(websites), totals.Websites).Take(TopCount).ToList(),
-            timeline.Reverse().Take(8).ToList());
+            Enumerable.Reverse(Condense(timeline, ShortSession)).Take(8).ToList());
     }
 
     public IReadOnlyList<AppRow> GetApps(UsageSort sort)
@@ -62,9 +68,10 @@ public sealed class UsageService(
                 Get(week, app),
                 Get(month, app),
                 Share(Get(week, app), weekTotal),
-                lastUsed[app.ProcessName]));
+                LastUsedText(lastUsed[app.ProcessName])));
 
-        return Sort(rows, sort, r => r.App.DisplayName, r => r.Today, r => r.Week, r => r.Month, r => r.LastUsed);
+        return Sort(
+            rows, sort, r => r.App.DisplayName, r => r.Today, r => r.Week, r => r.Month, r => lastUsed[r.App.ProcessName]);
 
         Dictionary<string, AppUsage> Load(PeriodKind kind) =>
             database.GetApps(GetPeriod(kind, Today).ToRange(zone)).ToDictionary(u => u.App.ProcessName);
@@ -95,9 +102,9 @@ public sealed class UsageService(
                 Get(today, site),
                 Get(week, site),
                 Get(month, site),
-                lastUsed.TryGetValue(site.Domain, out var used) ? used : null));
+                LastUsedText(lastUsed[site.Domain])));
 
-        return Sort(rows, sort, r => r.Domain, r => r.Today, r => r.Week, r => r.Month, r => r.LastUsed);
+        return Sort(rows, sort, r => r.Domain, r => r.Today, r => r.Week, r => r.Month, r => lastUsed[r.Domain]);
 
         Dictionary<(string, string), WebsiteUsage> Load(TimeRange range) =>
             database.GetWebsites(range).ToDictionary(site => (site.Domain, site.Browser.ProcessName));
@@ -106,8 +113,18 @@ public sealed class UsageService(
             usage.TryGetValue((site.Domain, site.Browser.ProcessName), out var found) ? found.Duration : TimeSpan.Zero;
     }
 
-    public IReadOnlyList<TimelineEntry> GetTimeline(DateOnly day) =>
+    /// <summary>Every session of a day, for export.</summary>
+    public IReadOnlyList<TimelineEntry> GetSessions(DateOnly day) =>
         database.GetTimeline(GetPeriod(PeriodKind.Day, day).ToRange(zone));
+
+    /// <summary>A day's sessions, with repeated use of one app joined together.</summary>
+    /// <param name="includeShort">Whether to list sessions under 30 seconds.</param>
+    public IReadOnlyList<TimelineRow> GetTimeline(DateOnly day, bool includeShort) =>
+        Condense(GetSessions(day), includeShort ? TimeSpan.Zero : ShortSession);
+
+    /// <summary>Browsers that have website data, for the filter.</summary>
+    public IReadOnlyList<AppIdentity> GetBrowsers() =>
+        [.. database.GetWebsites(GetRecentRange()).Select(site => site.Browser).Distinct().OrderBy(b => b.DisplayName)];
 
     public HistoryData GetAppHistory(string processName) => GetHistory(range => Sum(
         database.GetApps(range).Where(u => u.App.ProcessName == processName).Select(u => u.Duration)));
@@ -173,7 +190,7 @@ public sealed class UsageService(
         Func<T, TimeSpan> today,
         Func<T, TimeSpan> week,
         Func<T, TimeSpan> month,
-        Func<T, DateTimeOffset?> lastUsed)
+        Func<T, DateTimeOffset> lastUsed)
     {
         var sorted = sort switch
         {
@@ -189,6 +206,44 @@ public sealed class UsageService(
         times.Aggregate(TimeSpan.Zero, (total, time) => total + time);
 
     private static double Share(TimeSpan part, TimeSpan total) => total > TimeSpan.Zero ? part / total : 0;
+
+    private string LastUsedText(DateTimeOffset time) => Display.LastUsed(time, Now, zone);
+
+    private List<TimelineRow> Condense(IReadOnlyList<TimelineEntry> sessions, TimeSpan minimum)
+    {
+        var rows = new List<TimelineRow>();
+        var group = new List<TimelineEntry>();
+        foreach (var session in sessions.Where(s => s.Duration >= minimum))
+        {
+            if (group.Count > 0
+                && (!group[0].App.IsSameApp(session.App) || session.Start - group[^1].End > ShortBreak))
+            {
+                rows.Add(ToRow(group));
+                group.Clear();
+            }
+
+            group.Add(session);
+        }
+
+        if (group.Count > 0)
+        {
+            rows.Add(ToRow(group));
+        }
+
+        return rows;
+
+        TimelineRow ToRow(List<TimelineEntry> joined) => new(
+            joined[0].App,
+            ToLocal(joined[0].Start),
+            ToLocal(joined[^1].End),
+            Sum(joined.Select(s => s.Duration)),
+            [.. joined
+                .SelectMany(s => s.Websites)
+                .GroupBy(site => site.Domain)
+                .Select(visits => new TimelineSite(
+                    visits.Key, ToLocal(visits.First().Start), Sum(visits.Select(v => v.Duration))))
+                .Where(site => site.Duration >= minimum)]);
+    }
 
     private TimeRange GetRecentRange() => new(
         LocalDay.ToUtcRange(Today.AddDays(1 - HistoryDays), zone).Start,

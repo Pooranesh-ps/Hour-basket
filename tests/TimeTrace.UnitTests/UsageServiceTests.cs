@@ -136,12 +136,28 @@ public sealed class UsageServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_timeline_joins_repeated_use_and_hides_short_sessions()
+    {
+        Add(Brave, "2026-12-23 09:00:00", "2026-12-23 09:20:00", ("github.com", 15));
+        Add(Code, "2026-12-23 09:20:00", "2026-12-23 09:20:10");
+        Add(Brave, "2026-12-23 09:20:10", "2026-12-23 09:30:10", ("github.com", 5));
+        Add(Brave, "2026-12-23 11:00:00", "2026-12-23 11:10:00");
+
+        var rows = _service.GetTimeline(_service.Today, includeShort: false);
+
+        Assert.Equal([30.0, 10.0], rows.Select(row => row.Active.TotalMinutes));
+        Assert.Equal(new DateTime(2026, 12, 23, 9, 0, 0), rows[0].Start);
+        Assert.Equal(20, Assert.Single(rows[0].Websites).Duration.TotalMinutes);
+        Assert.Equal(4, _service.GetTimeline(_service.Today, includeShort: true).Count);
+    }
+
+    [Fact]
     public void Exported_sessions_mark_websites_as_part_of_their_browser()
     {
         Add(Brave, "2026-12-23 09:00", "2026-12-23 10:00", ("github.com", 30));
         using var writer = new StringWriter();
 
-        CsvExport.WriteSessions(writer, _service.GetTimeline(_service.Today), Kolkata);
+        CsvExport.WriteSessions(writer, _service.GetSessions(_service.Today), Kolkata);
 
         Assert.Equal(
             """
