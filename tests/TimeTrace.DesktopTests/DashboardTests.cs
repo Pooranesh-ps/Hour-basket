@@ -164,9 +164,11 @@ public sealed class DashboardTests : DesktopTest
             var dialog = await Installation.WaitForAsync(
                 () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
             var name = await Installation.WaitForAsync(
-                () => Task.FromResult(dialog.FindFirstDescendant(c => c.ByAutomationId("1001"))), "the file name");
+                () => Task.FromResult(dialog.FindFirstDescendant(
+                    c => c.ByControlType(ControlType.Edit).And(c.ByAutomationId("1001")))),
+                "the file name");
             name.AsTextBox().Text = path;
-            dialog.FindFirstDescendant(c => c.ByAutomationId("1"))!.AsButton().Invoke();
+            dialog.FindFirstDescendant(c => c.ByControlType(ControlType.Button).And(c.ByAutomationId("1")))!.AsButton().Invoke();
             await Installation.WaitForAsync(
                 () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file");
             await Task.Delay(500, TestContext.Current.CancellationToken);
@@ -233,11 +235,25 @@ public sealed class DashboardTests : DesktopTest
 
     private async Task ChooseInTrayAsync(string command)
     {
+        // An icon left by a program that was killed disappears when the mouse reaches it.
         var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
+        for (var i = 0; i < 20; i++)
+        {
+            FlaUI.Core.Input.Mouse.MoveTo(icon.GetClickablePoint());
+            await Task.Delay(700, TestContext.Current.CancellationToken);
+            var found = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
+            if (found.BoundingRectangle == icon.BoundingRectangle && i > 0)
+            {
+                break;
+            }
+
+            icon = found;
+        }
+
         icon.RightClick();
         var item = await Installation.WaitForAsync(
-            () => Task.FromResult(_automation.GetDesktop().FindFirstChild(c => c.ByClassName("#32768"))
-                ?.FindFirstDescendant(c => c.ByName(command))),
+            () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
+                c => c.ByControlType(ControlType.MenuItem).And(c.ByName(command)))),
             $"\"{command}\" in the tray menu");
         item.Click();
         await Task.Delay(500, TestContext.Current.CancellationToken);

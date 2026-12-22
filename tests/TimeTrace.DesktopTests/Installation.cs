@@ -84,6 +84,10 @@ internal sealed class Installation : IDisposable
 
     public void Dispose()
     {
+        // A tracker that is killed leaves its icon in the taskbar, so it is asked to close first.
+        Client.SendAsync(RequestType.Quit).GetAwaiter().GetResult();
+        Thread.Sleep(300);
+
         foreach (var process in _processes)
         {
             if (!process.HasExited)

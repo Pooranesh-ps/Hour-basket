@@ -111,7 +111,7 @@ public sealed class BrowserTests : DesktopTest
 
     private static string Find(string path)
     {
-        var program = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+        var program = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData }
             .Select(folder => Path.Combine(Environment.GetFolderPath(folder), path))
             .FirstOrDefault(File.Exists);
         Assert.SkipWhen(program is null, $"{Path.GetFileName(path)} is not installed.");
