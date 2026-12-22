@@ -11,23 +11,23 @@ Updated 23 December 2026.
 | App time | Yes | Yes | Yes | Yes, real windows against a stopwatch | No |
 | Idle detection | Yes | Yes | Yes | Yes | No |
 | Pause, single tracker, recovery after a crash | Yes | Yes | Yes | Yes | No |
-| Lock, sleep and sign-out | Yes | Yes | In part, simulated | **No** | No |
-| Video counts as active | Yes | Yes | Yes, simulated | **No** | No |
-| Tray icon and menu | Yes | Yes | No | **No**, only that the tracker runs | No |
-| Websites in Edge | Yes | Yes | Yes | Yes, real Edge and installed tracker | No |
-| Websites in Chrome and Brave | Yes | Yes | Yes | **No**. The extension passes in Chromium on Linux | No |
-| Websites in Firefox | Yes | Yes | Yes | **No**. The extension passes in Firefox on Linux | No |
+| Locking | Yes | Yes | Simulated | Yes, the clock stops | No |
+| Sleep and sign-out | Yes | Yes | Simulated | **No** | No |
+| Video counts as active | Yes | Yes | Yes, simulated | In part: an app that keeps the screen on, not a real video | No |
+| Tray icon and menu | Yes | Yes | No | Yes, every command | No |
+| Websites in Edge | Yes | Yes | Yes | Yes, the real browser and tracker | No |
+| Websites in Chrome, Brave and Firefox | Yes | Yes | Yes | Yes, the real browsers and tracker | No |
 | Dashboard and all pages, light and dark | Yes | Yes | Data only | Yes | No |
 | Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
-| CSV export | Yes | Yes | Yes | **No**, the save dialog is untested | No |
-| Start at sign-in | Yes | Yes | No | The entry is written. Signing in is untested | No |
+| CSV export | Yes | Yes | Yes | Yes, through the save dialog. "Export all data" in Settings is untested | No |
+| Start at sign-in | Yes | Yes | No | Yes, except for signing in: the setting works and its command starts the tracker | No |
 | Installer: install, update, uninstall | Yes | Yes | | Yes, silently | No |
 
 "Used" means a person tried it. Nobody has done that yet.
 
 ## Test results
 
-Last full run: 104 unit tests, 4 Windows API tests, 13 desktop tests, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
+Last full run: 104 unit tests, 4 Windows API tests, 22 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
 
 ## Bugs found and fixed
 
@@ -35,12 +35,15 @@ Last full run: 104 unit tests, 4 Windows API tests, 13 desktop tests, the instal
 - Website time stopped while the browser showed a prompt of its own, such as "Save password?".
 - The window could open partly outside a small screen.
 - The published app was 278 MB. Leaving out unused Windows components made it 216 MB.
+- The dashboard could crash when an exported file could not be written.
 - The extension's messages did not match what the tracker expected.
 
 ## Known problems
 
 - The installer is not signed, so Smart App Control blocks the app where it is on.
 - The extensions are not in the browser stores. A store gives an extension a new ID, which must be added to `extensions/native-host/chromium.json`.
+
+- Brave ignores its own native messaging registration and uses Chrome's or Chromium's. The installer sets all of them, so nothing is needed.
 
 ## Next actions
 
