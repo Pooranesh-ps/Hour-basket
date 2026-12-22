@@ -303,6 +303,7 @@ public sealed class DashboardTests : DesktopTest
         {
             var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
             Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\" at {icon.BoundingRectangle}");
+            await DismissNotificationsAsync();
             icon.RightClick();
             try
             {
@@ -325,6 +326,18 @@ public sealed class DashboardTests : DesktopTest
                 Keyboard.Type(VirtualKeyShort.ESCAPE); // Closes the hidden icons, and a menu that was not used.
                 await Task.Delay(500, TestContext.Current.CancellationToken);
             }
+        }
+    }
+
+    /// <summary>Notifications from Windows and other programs appear on top of the tray icons.</summary>
+    private async Task DismissNotificationsAsync()
+    {
+        foreach (var popup in _automation.GetDesktop().FindAllChildren(c => c.ByName("New notification")))
+        {
+            var parts = popup.FindAllDescendants();
+            Console.WriteLine($"Measured a notification: {string.Join(" | ", parts.Select(p => $"{p.Properties.Name.ValueOrDefault} ({p.Properties.AutomationId.ValueOrDefault})"))}");
+            parts.FirstOrDefault(p => p.Properties.AutomationId.ValueOrDefault == "DismissButton")?.AsButton().Invoke();
+            await Task.Delay(1000, TestContext.Current.CancellationToken);
         }
     }
 
