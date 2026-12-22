@@ -289,7 +289,7 @@ public sealed class DashboardTests : DesktopTest
         }
 
         var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
-        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s)");
+        Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\"");
         icon.RightClick();
         var item = await Installation.WaitForAsync(
             () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(
@@ -301,13 +301,14 @@ public sealed class DashboardTests : DesktopTest
     }
 
     /// <summary>Windows hides new icons behind an arrow in the taskbar.</summary>
+    /// <summary>Icons are named after their tip. The dashboard's taskbar button has no colon.</summary>
     private List<AutomationElement> FindTrayIcons()
     {
         foreach (var name in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow", "Shell_TrayWnd" })
         {
             var icons = _automation.GetDesktop().FindFirstChild(c => c.ByClassName(name))
                 ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
-                .Where(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace", StringComparison.Ordinal) == true && !b.IsOffscreen)
+                .Where(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace: ", StringComparison.Ordinal) == true && !b.IsOffscreen)
                 .ToList();
             if (icons is { Count: > 0 })
             {
