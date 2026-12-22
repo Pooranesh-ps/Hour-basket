@@ -1,9 +1,9 @@
 using System.Globalization;
 
-namespace TimeTrace.Tracker;
+namespace TimeTrace.Core;
 
 /// <summary>Records errors in a small local file. It never contains app or website names.</summary>
-internal sealed class Log(string path)
+public sealed class Log(string path)
 {
     private const long MaxLength = 256 * 1024;
 

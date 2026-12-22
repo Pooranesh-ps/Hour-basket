@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
-using FlaUI.Core.Input;
 using FlaUI.UIA3;
 
 namespace TimeTrace.DesktopTests;
@@ -9,15 +8,20 @@ namespace TimeTrace.DesktopTests;
 /// <summary>Acts like a person at the computer: brings windows to the front and moves the mouse.</summary>
 internal static class Desktop
 {
-    /// <summary>Clicks nothing, but counts as input.</summary>
-    public static void Touch() => Mouse.MoveBy(Random.Shared.Next(2) == 0 ? 3 : -3, 0);
+    /// <summary>Moves the mouse slightly, as real input. Only setting its position would not count as activity.</summary>
+    public static void Touch()
+    {
+        var input = new Input { Type = 0, X = Random.Shared.Next(2) == 0 ? 2 : -2, Flags = 1 };
+        Assert.Equal(1u, SendInput(1, [input], Marshal.SizeOf<Input>()));
+    }
 
     public static async Task BringToFrontAsync(Window window)
     {
         for (var attempt = 0; attempt < 20; attempt++)
         {
-            window.SetForeground();
+            // Windows lets a program change the front window only right after input.
             Touch();
+            window.SetForeground();
             await Task.Delay(100);
             if (GetForegroundWindow() == window.Properties.NativeWindowHandle.Value)
             {
@@ -47,6 +51,9 @@ internal static class Desktop
                 .FirstOrDefault(window => IsMatch(window, matches))),
             what);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern uint SendInput(uint count, Input[] inputs, int size);
+
     [DllImport("user32.dll")]
     private static extern nint GetForegroundWindow();
 
@@ -60,5 +67,31 @@ internal static class Desktop
         {
             return false; // The window closed while it was being read.
         }
+    }
+
+    /// <summary>The Win32 INPUT structure for a mouse.</summary>
+    [StructLayout(LayoutKind.Explicit, Size = 40)]
+    private struct Input
+    {
+        [FieldOffset(0)]
+        public int Type;
+
+        [FieldOffset(8)]
+        public int X;
+
+        [FieldOffset(12)]
+        public int Y;
+
+        [FieldOffset(16)]
+        public uint Data;
+
+        [FieldOffset(20)]
+        public uint Flags;
+
+        [FieldOffset(24)]
+        public uint Time;
+
+        [FieldOffset(32)]
+        public nint ExtraInfo;
     }
 }

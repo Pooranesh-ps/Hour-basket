@@ -38,6 +38,11 @@ jobs:
         run: |
           New-Item dist\results -ItemType Directory -Force | Out-Null
           tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+      - name: Crash details
+        if: failure()
+        run: |
+          Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
       - name: Installer
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }

@@ -30,7 +30,7 @@ public sealed class TrackingTests : IDisposable
         var first = await OpenAsync("charmap.exe");
         var second = await OpenAsync("write.exe", "wordpad", "notepad", "mspaint");
         await Desktop.BringToFrontAsync(first);
-        using var tracker = await _installation.StartTrackerAsync();
+        var tracker = await _installation.StartTrackerAsync();
 
         var clock = Stopwatch.StartNew();
         await Desktop.UseAsync(TimeSpan.FromSeconds(7));
@@ -69,7 +69,7 @@ public sealed class TrackingTests : IDisposable
 
         var window = await OpenAsync("charmap.exe");
         await Desktop.BringToFrontAsync(window);
-        using var tracker = await _installation.StartTrackerAsync();
+        var tracker = await _installation.StartTrackerAsync();
         await Desktop.UseAsync(TimeSpan.FromSeconds(4));
         await Task.Delay(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         Assert.True((await _installation.Client.SendAsync(RequestType.Save))!.IsIdle);
@@ -89,9 +89,9 @@ public sealed class TrackingTests : IDisposable
     {
         var window = await OpenAsync("charmap.exe");
         await Desktop.BringToFrontAsync(window);
-        using var tracker = await _installation.StartTrackerAsync();
+        var tracker = await _installation.StartTrackerAsync();
 
-        using var second = _installation.Start("TimeTrace.Tracker.exe");
+        var second = _installation.Start("TimeTrace.Tracker.exe");
         Assert.True(second.WaitForExit(10_000));
 
         using var database = _installation.OpenDatabase();
@@ -122,7 +122,7 @@ public sealed class TrackingTests : IDisposable
         }
 
         using var site = StartSite(out var port);
-        using var tracker = await _installation.StartTrackerAsync();
+        var tracker = await _installation.StartTrackerAsync();
         var extension = Path.Combine(Installation.AppFolder, "extensions", "chromium");
         string[] options =
         [
@@ -170,7 +170,7 @@ public sealed class TrackingTests : IDisposable
     {
         var first = await OpenAsync("charmap.exe");
         await Desktop.BringToFrontAsync(first);
-        using var tracker = await _installation.StartTrackerAsync();
+        var tracker = await _installation.StartTrackerAsync();
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
 
         var active = await MeasureAsync(tracker, () => Desktop.UseAsync(TimeSpan.FromSeconds(30)));

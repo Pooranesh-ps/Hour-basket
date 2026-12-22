@@ -24,6 +24,8 @@ public sealed class AppPaths
 
     public string LogPath => Path.Combine(DataFolder, "tracker.log");
 
+    public string DashboardLogPath => Path.Combine(DataFolder, "dashboard.log");
+
     public string PipeName { get; }
 
     /// <summary>Held by the tracker while it runs, so there is only one for each data folder.</summary>

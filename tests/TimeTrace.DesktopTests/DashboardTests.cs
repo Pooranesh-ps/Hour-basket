@@ -119,7 +119,7 @@ public sealed class DashboardTests : IDisposable
     public async Task Tracking_continues_after_the_dashboard_closes_and_only_one_window_opens()
     {
         var window = await OpenAsync(sample: false, AppTheme.Light);
-        using var second = _installation.Start("TimeTrace.exe");
+        var second = _installation.Start("TimeTrace.exe");
         Assert.True(second.WaitForExit(20_000));
 
         window.Close();
@@ -175,6 +175,12 @@ public sealed class DashboardTests : IDisposable
 
         var app = _installation.Start("TimeTrace.exe");
         return await Desktop.WaitForWindowAsync(
-            _automation, w => w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace", "the dashboard");
+            _automation,
+            w =>
+            {
+                Assert.False(app.HasExited, "The dashboard closed by itself.");
+                return w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace";
+            },
+            "the dashboard");
     }
 }

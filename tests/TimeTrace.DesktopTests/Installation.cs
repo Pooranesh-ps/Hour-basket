@@ -85,11 +85,9 @@ internal sealed class Installation : IDisposable
             process.Dispose();
         }
 
-        var log = Paths.LogPath;
-        if (File.Exists(log))
+        foreach (var log in new[] { Paths.LogPath, Paths.DashboardLogPath }.Where(File.Exists))
         {
-            TestContext.Current.SendDiagnosticMessage(File.ReadAllText(log));
-            Console.WriteLine($"Tracker log: {File.ReadAllText(log)}");
+            Console.WriteLine($"{Path.GetFileName(log)}: {File.ReadAllText(log)}");
         }
     }
 }

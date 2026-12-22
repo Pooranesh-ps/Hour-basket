@@ -13,6 +13,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, args) => Program.Log.Error("The dashboard had to close.", args.Exception);
         Session = new AppSession(AppPaths.ForCurrentUser());
     }
 
