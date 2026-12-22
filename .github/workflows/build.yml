@@ -55,6 +55,12 @@ jobs:
           name: desktop-test-results
           path: dist/results
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TimeTrace-installer
+          path: |
+            dist/installer/*.exe
+            dist/extensions/*.zip
 
   extension:
     runs-on: ubuntu-latest
@@ -71,3 +77,19 @@ jobs:
       - run: python3 scripts/build-extensions.py
       - run: npm ci && npx playwright install --no-shell chromium && npm test
         working-directory: tests/extension
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, extension]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: TimeTrace-installer
+          path: files
+      # A person checks the draft and publishes it.
+      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "TimeTrace $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,31 +1,66 @@
 # Development
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Visual Studio 2026 is optional.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), Python 3 for packaging the extensions, and Windows for the dashboard. Visual Studio 2026 is optional.
 
-```
+```powershell
 dotnet build
-dotnet test
-```
-
-The solution compiles on any system, but the Windows projects only run on Windows. Elsewhere, run the portable tests:
-
-```
 dotnet test --project tests/TimeTrace.UnitTests
 ```
 
-## Tests
+The dashboard's XAML compiler runs only on Windows. Everything else also compiles on Linux and macOS, one project at a time.
 
-- `TimeTrace.UnitTests` covers session rules, saving, local days and the database. Times are simulated, so nothing waits.
-- `TimeTrace.WindowsTests` calls the real Win32 API.
+## Run it
 
-GitHub Actions builds the solution and runs both on Windows for every push to `main`.
+```powershell
+./scripts/publish.ps1                 # Puts all three programs in dist\app
+./scripts/register-browser-host.ps1   # Lets browsers find this build
+dist\app\TimeTrace.exe
+```
+
+`./scripts/register-browser-host.ps1 -Remove` undoes the second step.
+
+Set the `TIMETRACE_DATA` environment variable to use another data folder. Each folder gets its own tracker, so a test never touches your real history.
+
+If a XAML error appears as `WMC9999`, build with Visual Studio or its `MSBuild.exe`. The command line compiler sometimes cannot print the real message.
+
+## Browser extensions
+
+`extensions/shared` has the code. `extensions/chromium` and `extensions/firefox` have one manifest each.
+
+```powershell
+python scripts/build-extensions.py    # Writes dist\extensions
+```
+
+The `key` in the Chromium manifest gives the unpacked extension a fixed ID, which `extensions/native-host/chromium.json` allows. It is a public key, not a secret. A store assigns its own ID, which must be added there.
+
+## Build the installer
+
+Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), for example with `winget install JRSoftware.InnoSetup`, then:
+
+```powershell
+./scripts/build-installer.ps1         # Writes dist\installer
+```
+
+## Release
+
+1. Change `Version` in `Directory.Build.props` and `version` in both extension manifests.
+2. Add the changes to [CHANGELOG.md](../CHANGELOG.md).
+3. Commit, then push a tag such as `v0.1.0`. GitHub Actions runs every test and attaches the installer and extension packages to a draft release.
+4. Check the draft and publish it.
+
+To sign the installer, sign the `.exe` and `.dll` files in `dist\app` that belong to TimeTrace before running `build-installer.ps1 -SkipPublish`, then sign the installer itself.
 
 ## Dependencies
 
 | Package | Purpose |
 | --- | --- |
+| `Microsoft.WindowsAppSDK.WinUI` | The dashboard's interface |
 | `Microsoft.Data.Sqlite` | Reads and writes the local database |
 | `xunit.v3` | Runs the tests |
+| `FlaUI.UIA3` | Operates the dashboard in tests |
+| `playwright` | Runs the extension in a real browser in tests |
+
+Only the first two are part of the app. See [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 ## Changing the database
 

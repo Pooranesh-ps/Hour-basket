@@ -25,6 +25,8 @@ Copy-Item "$root\dist\extensions\firefox" "$Output\extensions" -Recurse
 Copy-Item "$root\extensions\native-host\chromium.json" "$Output\native-host-chromium.json"
 Copy-Item "$root\extensions\native-host\firefox.json" "$Output\native-host-firefox.json"
 
+Copy-Item "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.md" $Output
+
 if (-not (Test-Path "$Output\TimeTrace.pri")) { throw "The interface resources are missing." }
 
 Get-ChildItem $Output -Recurse -File | Sort-Object Length -Descending | Select-Object -First 25 |
