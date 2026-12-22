@@ -27,7 +27,7 @@ function Install {
     Assert ($process.ExitCode -eq 0) "the installer finished"
 }
 
-function Get-Tracker { Get-Process TimeTrace.Tracker -ErrorAction SilentlyContinue }
+function Get-Tracker { Get-Process TimeTrace.Tracker -ErrorAction SilentlyContinue | Where-Object Path -like "$folder\*" }
 
 Install
 Assert (Test-Path "$folder\TimeTrace.exe") "the app is installed for this user"

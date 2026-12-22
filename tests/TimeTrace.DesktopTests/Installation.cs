@@ -95,6 +95,9 @@ internal sealed class Installation : IDisposable
             process.Dispose();
         }
 
+        // The dashboard can have started a tracker of its own, which outlives it.
+        Client.SendAsync(RequestType.Quit).GetAwaiter().GetResult();
+
         foreach (var log in new[] { Paths.LogPath, Paths.DashboardLogPath }.Where(File.Exists))
         {
             Console.WriteLine($"{Path.GetFileName(log)}: {File.ReadAllText(log)}");
