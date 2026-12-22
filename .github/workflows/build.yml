@@ -38,6 +38,12 @@ jobs:
         run: |
           New-Item dist\results -ItemType Directory -Force | Out-Null
           tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+      - name: Installer
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
+          ./scripts/build-installer.ps1 -SkipPublish
+      - name: Install, upgrade and uninstall
+        run: ./scripts/test-installer.ps1
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -26,6 +26,9 @@ public sealed class AppPaths
 
     public string PipeName { get; }
 
+    /// <summary>Held by the tracker while it runs, so there is only one for each data folder.</summary>
+    public string MutexName => $@"Local\{PipeName}";
+
     public static AppPaths ForCurrentUser()
     {
         var folder = Environment.GetEnvironmentVariable(DataFolderVariable);

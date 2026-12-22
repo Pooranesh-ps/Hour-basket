@@ -5,8 +5,15 @@ using TimeTrace.Tracker;
 
 var paths = AppPaths.ForCurrentUser();
 
+// The installer uses this to replace or remove the files of a running tracker.
+if (args is ["--quit"])
+{
+    await Shutdown.RunAsync(paths);
+    return;
+}
+
 // Two trackers running together would count the same time twice.
-using var singleInstance = new Mutex(initiallyOwned: false, $@"Local\{paths.PipeName}", out var isFirst);
+using var singleInstance = new Mutex(initiallyOwned: false, paths.MutexName, out var isFirst);
 if (!isFirst)
 {
     return;
