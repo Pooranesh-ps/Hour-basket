@@ -36,7 +36,9 @@ public sealed partial class ReportsPage : Page, IRefreshable
         Chart.Bars = report.Bars;
         Apps.Show(report.Apps);
         Websites.Show(report.Websites);
-        UnknownText.Text = $"Part of browser time. Another {Display.Duration(report.UnknownWebsite)} had no known website.";
+        UnknownText.Text = report.UnknownWebsite < TimeSpan.FromMinutes(1)
+            ? "Part of browser time."
+            : $"Part of browser time. Another {Display.Duration(report.UnknownWebsite)} had no known website.";
         UnknownText.Visibility = report.Websites.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
