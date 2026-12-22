@@ -21,15 +21,15 @@ public sealed partial class WebsitesPage : Page, IRefreshable
         InitializeComponent();
         NavigationCacheMode = NavigationCacheMode.Required;
         List.ItemsSource = _rows;
-        Browser.Items.Add(AllBrowsers);
-        Browser.SelectedIndex = 0;
+        BrowserFilter.Items.Add(AllBrowsers);
+        BrowserFilter.SelectedIndex = 0;
     }
 
     public async Task RefreshAsync()
     {
         var sort = (UsageSort)Sort.SelectedIndex;
         var search = Search.Text;
-        var browser = Browser.SelectedIndex > 0 ? _browsers[Browser.SelectedIndex - 1].ProcessName : null;
+        var browser = BrowserFilter.SelectedIndex > 0 ? _browsers[BrowserFilter.SelectedIndex - 1].ProcessName : null;
         var (rows, browsers) = await App.Current.Session.QueryAsync(
             usage => (usage.GetWebsites(sort, search, browser), usage.GetBrowsers()));
 
@@ -58,19 +58,19 @@ public sealed partial class WebsitesPage : Page, IRefreshable
 
         _isUpdatingBrowsers = true;
         _browsers = browsers;
-        Browser.Items.Clear();
-        Browser.Items.Add(AllBrowsers);
+        BrowserFilter.Items.Clear();
+        BrowserFilter.Items.Add(AllBrowsers);
         var index = 0;
         foreach (var browser in browsers)
         {
-            Browser.Items.Add(browser.DisplayName);
+            BrowserFilter.Items.Add(browser.DisplayName);
             if (browser.ProcessName == selected)
             {
-                index = Browser.Items.Count - 1;
+                index = BrowserFilter.Items.Count - 1;
             }
         }
 
-        Browser.SelectedIndex = index;
+        BrowserFilter.SelectedIndex = index;
         _isUpdatingBrowsers = false;
     }
 
