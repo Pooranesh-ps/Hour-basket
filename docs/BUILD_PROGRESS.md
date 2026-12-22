@@ -44,6 +44,7 @@ Last full run: 104 unit tests, 4 Windows API tests, 21 desktop tests, the lock t
 - The extensions are not in the browser stores. A store gives an extension a new ID, which must be added to `extensions/native-host/chromium.json`.
 
 - Brave ignores its own native messaging registration and uses Chrome's or Chromium's. The installer sets all of them, so nothing is needed.
+- Once in 20 recorded tab switches on the test machines, Chrome's new website started counting 2.3 seconds late, so that time went to the previous website. The other 19 were within 0.1 seconds. Chrome was still starting for the first time; the cause is not confirmed.
 
 ## Next actions
 
