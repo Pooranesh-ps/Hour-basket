@@ -8,7 +8,7 @@
         <TextBlock Style="{StaticResource PageTitleStyle}" Text="Websites" />
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBox x:Name="Search" MaxWidth="320" HorizontalAlignment="Stretch" AutomationProperties.Name="Search websites" PlaceholderText="Search websites" TextChanged="OnSearchChanged" />
-            <ComboBox x:Name="Browser" Grid.Column="1" MinWidth="160" AutomationProperties.Name="Browser" SelectionChanged="OnFilterChanged" />
+            <ComboBox x:Name="BrowserLabel" Grid.Column="1" MinWidth="160" AutomationProperties.Name="Browser" SelectionChanged="OnFilterChanged" />
             <ComboBox x:Name="Sort" Grid.Column="2" MinWidth="160" AutomationProperties.Name="Sort by" SelectedIndex="0" SelectionChanged="OnFilterChanged">
                 <ComboBoxItem Content="Most used" />
                 <ComboBoxItem Content="Least used" />
