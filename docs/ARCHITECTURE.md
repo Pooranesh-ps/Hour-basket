@@ -1,47 +1,82 @@
 # Architecture
 
+TimeTrace is three small programs that share one folder and one local database.
+
+```mermaid
+flowchart LR
+    W[Windows: front window, input, lock, sleep] --> T
+    E[Browser extension] -- Native Messaging --> H[TimeTrace.BrowserHost.exe]
+    H -- named pipe --> T[TimeTrace.Tracker.exe<br>tray icon, always running]
+    T -- writes sessions --> D[(timetrace.db)]
+    D -- reads --> A[TimeTrace.exe<br>dashboard, open when needed]
+    A -- "settings changed" over named pipe --> T
+```
+
+The tracker is separate from the dashboard so that only a small process stays in memory. Closing the dashboard frees everything the interface uses, and tracking carries on.
+
 ## Projects
 
 | Project | Job | Runs on |
 | --- | --- | --- |
-| `TimeTrace.Core` | Session rules, the tracking loop, and the interfaces the other projects implement | Any system |
-| `TimeTrace.Tracking` | Reads the foreground app and idle time through Win32 | Windows |
-| `TimeTrace.Database` | SQLite storage, migrations and usage queries | Any system |
-| `TimeTrace.Cli` | Command line app for running the engine before the interface exists | Windows |
+| `TimeTrace.Core` | Session rules, the tracking loop, website rules, and the messages between programs | Any system |
+| `TimeTrace.Database` | SQLite storage, migrations, settings and usage queries | Any system |
+| `TimeTrace.Presentation` | What each page shows, periods, chart scales and CSV export | Any system |
+| `TimeTrace.BrowserBridge` | `TimeTrace.BrowserHost.exe`, started by the browser | Any system |
+| `TimeTrace.Tracking` | Reads the front window, idle time and video playback through Win32 | Windows |
+| `TimeTrace.Tracker` | `TimeTrace.Tracker.exe`: tray icon, power and lock events, the pipe server | Windows |
+| `TimeTrace.App` | `TimeTrace.exe`: the WinUI 3 dashboard | Windows |
+| `extensions/` | Browser extensions with shared source for Chromium and Firefox | Browsers |
 
-Planned: `TimeTrace.App` (WinUI 3 interface), `TimeTrace.BrowserBridge` (Native Messaging host) and `extensions/` (browser extensions).
-
-`TimeTrace.Core` depends on nothing else, so the rules that decide what counts can be tested without Windows, a database or real waiting.
+The rules that decide what counts are in projects that do not touch Windows, so they are tested without a desktop, a real clock or waiting.
 
 ## How time is counted
 
-Once a second, `TrackingService` takes a sample: the time, the app in front, and the time since the last input. `SessionTracker` turns samples into sessions:
+Windows tells the tracker when the front window changes. A timer also runs every 5 seconds while someone is active, every second while they are idle, and not at all while the computer is locked or asleep, or tracking is paused. Each event produces a sample: the time, the app in front, the website if it is a browser, and the time since the last input. `SessionTracker` turns samples into sessions:
 
-- **Same app:** the running session is extended to the time of the sample.
-- **Different app:** the running session ends and the next one starts at the same moment, so sessions never overlap.
-- **Idle:** once the idle threshold is reached, the session is cut back to the last input. The idle minute itself is not counted.
-- **No foreground app, or the lock screen:** the session ends.
-- **More than 10 seconds between samples:** the computer was asleep, so the session ends at the last sample before the gap.
-- **Clock moved back by under 5 minutes:** samples are ignored until the clock catches up, which prevents overlaps. A bigger change is treated as deliberate, and tracking carries on from the new time.
+- **Same app:** the running session is extended.
+- **Different app:** the running session ends and the next starts at the same moment, so sessions never overlap.
+- **Idle:** once the idle threshold is reached, the session is cut back to the last input, and an idle session starts there.
+- **Video:** an app that keeps the screen on, as video players do, counts as active for up to 3 hours without input. This can be turned off in Settings.
+- **Lock screen, desktop or no app:** the session ends.
+- **More than 15 seconds between samples:** the computer was asleep, so the session ends at the last sample.
+- **Clock moved back by under 5 minutes:** samples are ignored until the clock catches up, which prevents overlaps. A bigger change is treated as deliberate.
+
+### Websites are part of browser time
+
+A website session belongs to a usage session of its browser and can never be longer than it. Totals add up usage sessions only, so an hour on a website is one hour, not two.
+
+The extension reports the active tab's domain. The tracker checks the browser behind each connection from its process, and counts a website only while that browser is in front.
 
 ## Storage
 
-Sessions are kept in memory and saved every 30 seconds in one transaction, including the one still running. A crash loses at most the last 30 seconds.
+Sessions are kept in memory and saved every 30 seconds in one transaction, including the one still running. A crash loses at most the last 30 seconds. A damaged database is moved aside and a new one started, so tracking continues and nothing is deleted.
 
-Times are stored in UTC as milliseconds. Sessions are not split at midnight. Queries cut each session to the range they ask for, so a session over midnight is shared between both days, and days with a clock change are 23 or 25 hours long. This replaces a stored session date, which would become wrong if the user changed time zone.
+Times are stored in UTC as milliseconds. Sessions are not split at midnight. Queries cut each session to the range they ask for, so a session over midnight is shared between both days, and days with a clock change are 23 or 25 hours long.
 
-The schema version is held in SQLite's `user_version`, and `Migrations` applies any missing steps when the database opens.
+The schema version is held in SQLite's `user_version`, and `Migrations` applies any missing steps when the database opens. Write-ahead logging lets the dashboard read while the tracker writes.
+
+## Security
+
+- The named pipe accepts only the current Windows user and is not reachable over the network.
+- Messages are small JSON objects with a fixed set of types and a size limit. The extension can report a domain and ask for the connection status. Nothing it sends is ever run as a command or used as a path.
+- The browser itself decides which extension may start the host, from the ID in `extensions/native-host`.
+- Everything runs without administrator rights.
+
+See [PRIVACY.md](PRIVACY.md) for what is recorded.
 
 ## Decisions
 
-- **Sampling instead of window events.** One check a second is simple and also covers idle time. Windows can report foreground changes as events, but that needs a message loop, which arrives with the desktop interface. Resource use will be measured before choosing.
+- **Window events with a slow timer, instead of checking every second.** Switches are recorded at the moment they happen, with far fewer wake-ups.
 - **`Microsoft.Data.Sqlite` instead of Entity Framework Core.** There are few queries, and the plain library starts faster and uses less memory.
 - **Apps are identified by process name.** Microsoft Store apps change folder with every update, so paths would split their history.
+- **A small bar chart control instead of a chart library.** TimeTrace needs one kind of chart. A library would add a second graphics engine to the installer.
+- **An Inno Setup installer instead of MSIX.** MSIX gives an app its own private copy of the registry, where browsers cannot find the browser host.
+- **Two extension packages.** Chromium browsers and Firefox need different manifests. The code is shared.
 
 ## Limits of the platform
 
-- Windows reports keyboard and mouse input only, so watching a video looks the same as being away.
-- Store apps can run inside a shared host process, `ApplicationFrameHost`. TimeTrace looks inside the window for the real app.
+- Windows reports only that there was keyboard or mouse input. Reading on paper next to the computer looks the same as being away.
+- Whether a video is playing is known for the whole computer, not for each app.
+- Microsoft Store apps can run inside a shared host process, `ApplicationFrameHost`. TimeTrace looks inside the window for the real app.
 - Windows can hide the path of protected processes. They are recorded by process name.
-- Browser extensions can only see their own browser. The desktop app will decide whether that browser is in front before counting website time.
-- Firefox needs its own extension package and Native Messaging manifest, because both formats differ from Chromium's.
+- Extensions cannot see private windows unless allowed, and TimeTrace ignores them even then.

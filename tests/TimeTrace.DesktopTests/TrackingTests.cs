@@ -141,7 +141,9 @@ public sealed class TrackingTests : IDisposable
             "the extension to connect");
         Assert.Equal(["msedge"], status.ConnectedBrowsers);
 
+        Console.WriteLine($"Actual connection {DateTimeOffset.UtcNow:mm:ss.f}");
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
+        Console.WriteLine($"Actual second website {DateTimeOffset.UtcNow:mm:ss.f}");
         _installation.Start(edge, [.. options, $"http://second.example:{port}/"]);
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
 
@@ -155,6 +157,12 @@ public sealed class TrackingTests : IDisposable
         var websites = database.GetWebsites(Everything);
         var totals = database.GetTotals(Everything);
         var browser = database.GetApps(Everything).Single(a => a.App.ProcessName == "msedge").Duration;
+        foreach (var entry in database.GetTimeline(Everything))
+        {
+            Console.WriteLine($"Measured {entry.App.ProcessName} {entry.Start:mm:ss.f} to {entry.End:mm:ss.f}: " +
+                string.Join(", ", entry.Websites.Select(w => $"{w.Domain} {w.Start:mm:ss.f} to {w.End:mm:ss.f}")));
+        }
+
         Console.WriteLine($"Edge {browser}: {string.Join(", ", websites.Select(w => $"{w.Domain} {w.Duration}"))}. Total {totals.Active}.");
 
         Assert.InRange(websites.Single(w => w.Domain == "first.example").Duration.TotalSeconds, 4, 9);
