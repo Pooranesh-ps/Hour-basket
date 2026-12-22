@@ -1,0 +1,60 @@
+# Build progress
+
+Updated 23 December 2026.
+
+**Current phase:** version 0.1.0 is built and tested on GitHub's Windows machines. What remains needs a real Windows 10 or 11 computer, or signing.
+
+## Status
+
+| Part | Implemented | Builds | Unit tests | Tested on Windows Server 2025 | Used on Windows 10 or 11 |
+| --- | --- | --- | --- | --- | --- |
+| App time | Yes | Yes | Yes | Yes, real windows against a stopwatch | No |
+| Idle detection | Yes | Yes | Yes | Yes | No |
+| Pause, single tracker, recovery after a crash | Yes | Yes | Yes | Yes | No |
+| Lock, sleep and sign-out | Yes | Yes | In part, simulated | **No** | No |
+| Video counts as active | Yes | Yes | Yes, simulated | **No** | No |
+| Tray icon and menu | Yes | Yes | No | **No**, only that the tracker runs | No |
+| Websites in Edge | Yes | Yes | Yes | Yes, real Edge and installed tracker | No |
+| Websites in Chrome and Brave | Yes | Yes | Yes | **No**. The extension passes in Chromium on Linux | No |
+| Websites in Firefox | Yes | Yes | Yes | **No**. The extension passes in Firefox on Linux | No |
+| Dashboard and all pages, light and dark | Yes | Yes | Data only | Yes | No |
+| Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
+| CSV export | Yes | Yes | Yes | **No**, the save dialog is untested | No |
+| Start at sign-in | Yes | Yes | No | The entry is written. Signing in is untested | No |
+| Installer: install, update, uninstall | Yes | Yes | | Yes, silently | No |
+
+"Used" means a person tried it. Nobody has done that yet.
+
+## Test results
+
+Last full run: 104 unit tests, 4 Windows API tests, 13 desktop tests, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
+
+## Bugs found and fixed
+
+- The published app could not start, because publishing left out its compiled interface.
+- Website time stopped while the browser showed a prompt of its own, such as "Save password?".
+- The window could open partly outside a small screen.
+- The published app was 278 MB. Leaving out unused Windows components made it 216 MB.
+- The extension's messages did not match what the tracker expected.
+
+## Known problems
+
+- The installer is not signed, so Smart App Control blocks the app where it is on.
+- The extensions are not in the browser stores. A store gives an extension a new ID, which must be added to `extensions/native-host/chromium.json`.
+
+## Next actions
+
+1. On a Windows 10 or 11 computer where it can run, go through [the checks by hand](TESTING.md#check-by-hand).
+2. Choose how to sign: a certificate, or a Microsoft Store release. The Store needs an MSIX package that can register the browser host.
+3. Publish the extensions in the Chrome, Edge and Firefox stores.
+4. Tag `v0.1.0` and publish the draft release.
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `src/` | The programs. [Architecture](ARCHITECTURE.md) describes each project |
+| `extensions/` | Browser extensions and host registration |
+| `installer/`, `scripts/` | Packaging |
+| `tests/` | All tests and the benchmark |
+| `.github/workflows/build.yml` | Builds and tests every push, and drafts a release for a tag |
