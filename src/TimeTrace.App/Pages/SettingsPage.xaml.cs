@@ -27,7 +27,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
     // Filling in the controls raises the same events as the user changing them.
     private bool _isLoading;
-    private IReadOnlyList<AppIdentity> _apps = [];
+    private List<AppIdentity> _apps = [];
     private IReadOnlyList<Exclusion> _exclusions = [];
 
     public SettingsPage()
