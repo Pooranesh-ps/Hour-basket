@@ -6,7 +6,7 @@ GitHub Actions runs all of these for every push.
 | --- | --- | --- |
 | `TimeTrace.UnitTests` | Session rules, time zones, database, page data and messages. Time is simulated | `dotnet test --project tests/TimeTrace.UnitTests` |
 | `TimeTrace.WindowsTests` | The real Win32 API | `dotnet test --project tests/TimeTrace.WindowsTests` |
-| `tests/extension` | The real extension and browser host in Chromium, with a stand-in tracker | `npm ci`, `npx playwright install chromium`, `npm test` |
+| `tests/extension` | The real extension and browser host in Chromium and Firefox, with a stand-in tracker | `npm ci`, `npx playwright install chromium`, `npm test` |
 | `TimeTrace.DesktopTests` | The published programs, real windows, real Edge and the real dashboard | See below |
 | `scripts/test-installer.ps1` | Install, upgrade and uninstall | Only on a test machine |
 | `TimeTrace.Benchmarks` | A year of made-up data | `dotnet run -c Release --project tests/TimeTrace.Benchmarks` |

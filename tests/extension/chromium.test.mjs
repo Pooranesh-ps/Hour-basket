@@ -2,89 +2,23 @@
 // arrives at a stand-in for the tracker. Runs on Linux.
 
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import http from "node:http";
-import net from "node:net";
-import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import {
+  data, lastDomain, readManifest, registerHost, root, startSite, startTracker, state, stopAll, stopTracker, url, waitFor,
+  waitForDomain, work,
+} from "./helpers.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const extension = path.join(root, "dist/extensions/chromium");
-const host = path.join(root, "src/TimeTrace.BrowserBridge/bin/Debug/net10.0/TimeTrace.BrowserHost");
-
-const work = mkdtempSync(path.join(tmpdir(), "timetrace-extension-"));
-const data = path.join(work, "data");
 const profile = path.join(work, "profile");
 
-// The same rule as AppPaths, and where .NET puts named pipes on Linux.
-const hash = createHash("sha256").update(data.toUpperCase()).digest("hex").slice(0, 16).toUpperCase();
-const pipe = path.join(tmpdir(), `CoreFxPipe_TimeTrace-${hash}`);
-
-let messages = [];
-let isPaused = false;
-let tracker;
-let sockets = new Set();
-let site;
 let context;
 let first;
 
-function startTracker() {
-  tracker = net.createServer((socket) => {
-    sockets.add(socket);
-    socket.on("close", () => sockets.delete(socket));
-    socket.on("error", () => {});
-    let buffer = Buffer.alloc(0);
-    socket.on("data", (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      while (buffer.length >= 4 && buffer.length >= 4 + buffer.readUInt32LE(0)) {
-        const length = buffer.readUInt32LE(0);
-        messages.push(JSON.parse(buffer.subarray(4, 4 + length)));
-        buffer = buffer.subarray(4 + length);
-        const body = Buffer.from(JSON.stringify({ isPaused, isIdle: false, connectedBrowsers: [] }));
-        const header = Buffer.alloc(4);
-        header.writeUInt32LE(body.length);
-        socket.write(Buffer.concat([header, body]));
-      }
-    });
-  });
-  return new Promise((resolve) => tracker.listen(pipe, resolve));
-}
-
-function stopTracker() {
-  for (const socket of sockets) socket.destroy();
-  return new Promise((resolve) => tracker.close(resolve));
-}
-
-async function waitFor(check, what) {
-  const end = Date.now() + 15_000;
-  while (Date.now() < end) {
-    const result = await check();
-    if (result) return result;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  assert.fail(`Timed out waiting for ${what}. Messages: ${JSON.stringify(messages)}`);
-}
-
-const lastDomain = () => messages.filter((m) => m.type === "tab").at(-1)?.domain;
-const waitForDomain = (domain) => waitFor(() => lastDomain() === domain, domain);
-const url = (domain, rest = "/") => `http://${domain}:${site.address().port}${rest}`;
-
 before(async () => {
-  mkdirSync(data);
-  const manifest = JSON.parse(readFileSync(path.join(root, "extensions/native-host/chromium.json")));
-  const hosts = path.join(profile, "NativeMessagingHosts");
-  mkdirSync(hosts, { recursive: true });
-  writeFileSync(path.join(hosts, `${manifest.name}.json`), JSON.stringify({ ...manifest, path: host }));
-
-  site = http.createServer((request, response) => {
-    response.setHeader("content-type", "text/html");
-    response.end("<title>Test page</title>");
-  });
-  await new Promise((resolve) => site.listen(0, "127.0.0.1", resolve));
+  registerHost("chromium", path.join(profile, "NativeMessagingHosts"));
+  await startSite();
   await startTracker();
 
   context = await chromium.launchPersistentContext(profile, {
@@ -102,20 +36,13 @@ before(async () => {
 
 after(async () => {
   await context?.close();
-  await stopTracker();
-  site?.close();
-  try {
-    unlinkSync(pipe);
-  } catch {
-    // Closing the server usually removes it.
-  }
-  rmSync(work, { recursive: true, force: true });
+  await stopAll();
 });
 
 test("reports the domain without the rest of the address", async () => {
   await first.goto(url("www.first.example", "/secret/path?token=abc"));
   await waitForDomain("first.example");
-  assert.doesNotMatch(JSON.stringify(messages), /secret|token|www/);
+  assert.doesNotMatch(JSON.stringify(state.messages), /secret|token|www/);
 });
 
 test("follows tab switches and ignores background tabs", async () => {
@@ -137,10 +64,10 @@ test("follows tab switches and ignores background tabs", async () => {
 });
 
 test("sends nothing new while the domain stays the same", async () => {
-  const before = messages.length;
+  const before = state.messages.length;
   await first.goto(url("background.example", "/another/page"));
   await new Promise((resolve) => setTimeout(resolve, 300));
-  assert.equal(messages.length, before);
+  assert.equal(state.messages.length, before);
 });
 
 test("browser pages are not websites", async () => {
@@ -152,7 +79,7 @@ test("browser pages are not websites", async () => {
 
 test("tells a restarted tracker the current website", async () => {
   await stopTracker();
-  messages = [];
+  state.messages = [];
   await startTracker();
   await waitForDomain("first.example");
 });
@@ -160,7 +87,7 @@ test("tells a restarted tracker the current website", async () => {
 test("the popup shows the status and can stop website tracking", async () => {
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
   const id = new URL(worker.url()).host;
-  const manifest = JSON.parse(readFileSync(path.join(root, "extensions/native-host/chromium.json")));
+  const manifest = readManifest("chromium");
   assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${id}/`]);
 
   const popup = await context.newPage();
@@ -181,7 +108,7 @@ test("the popup shows the status and can stop website tracking", async () => {
   await popup.locator("#track").check();
   await waitForDomain("first.example");
 
-  isPaused = true;
+  state.isPaused = true;
   await popup.reload();
   await waitFor(async () => (await status.textContent()) === "Tracking is paused", "paused status");
 });
