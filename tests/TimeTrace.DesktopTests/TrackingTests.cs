@@ -1,28 +1,14 @@
 using System.Diagnostics;
-using System.Net;
-using System.Text;
-using FlaUI.Core.AutomationElements;
-using FlaUI.UIA3;
-using Microsoft.Win32;
-using TimeTrace.Core;
+using System.Runtime.InteropServices;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
 
 namespace TimeTrace.DesktopTests;
 
 /// <summary>Tracks real windows on a real desktop.</summary>
-public sealed class TrackingTests : IDisposable
+public sealed class TrackingTests : DesktopTest
 {
     private static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(1);
-
-    private readonly Installation _installation = new();
-    private readonly UIA3Automation _automation = new();
-
-    public void Dispose()
-    {
-        _automation.Dispose();
-        _installation.Dispose();
-    }
 
     [Fact]
     public async Task Switching_between_real_windows_is_measured_correctly()
@@ -108,69 +94,60 @@ public sealed class TrackingTests : IDisposable
     }
 
     [Fact]
-    public async Task Websites_in_Edge_are_tracked_inside_browser_time()
+    public async Task An_app_that_keeps_the_screen_on_counts_without_input()
     {
-        var edge = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Microsoft\Edge\Application\msedge.exe");
-        Assert.SkipUnless(File.Exists(edge), "Edge is not installed.");
-
-        var manifest = Path.Combine(Installation.AppFolder, "native-host-chromium.json");
-        const string HostKey = @"Software\Microsoft\Edge\NativeMessagingHosts\com.timetrace.host";
-        using (var key = Registry.CurrentUser.CreateSubKey(HostKey))
+        using (var database = _installation.OpenDatabase())
         {
-            key.SetValue(null, manifest);
+            database.SaveSettings(new UserSettings { IdleThreshold = UserSettings.MinIdleThreshold });
         }
 
-        using var site = StartSite(out var port);
-        var tracker = await _installation.StartTrackerAsync();
-        var extension = Path.Combine(Installation.AppFolder, "extensions", "chromium");
-        string[] options =
-        [
-            $"--user-data-dir={Path.Combine(_installation.Paths.DataFolder, "edge")}",
-            "--no-first-run",
-            "--no-default-browser-check",
-            $"--disable-extensions-except={extension}",
-            $"--load-extension={extension}",
-            "--host-resolver-rules=MAP *.example 127.0.0.1",
-        ];
-        _installation.Start(edge, [.. options, $"http://first.example:{port}/private/path"]);
-        var window = await Desktop.WaitForWindowAsync(_automation, w => w.Name.Contains("Test page", StringComparison.Ordinal), "Edge");
+        // Video players make the same request to Windows.
+        using var stop = new ManualResetEventSlim();
+        var player = new Thread(() =>
+        {
+            _ = SetThreadExecutionState(ContinuousState | DisplayRequired);
+            stop.Wait();
+        });
+        player.Start();
+        try
+        {
+            var window = await OpenAsync("charmap.exe");
+            await Desktop.BringToFrontAsync(window);
+            await _installation.StartTrackerAsync();
+            await Task.Delay(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+            Assert.False((await _installation.Client.SendAsync(RequestType.Save))!.IsIdle);
+        }
+        finally
+        {
+            stop.Set();
+            player.Join();
+        }
+
+        using var result = _installation.OpenDatabase();
+        Assert.InRange(result.GetTotals(Everything).Active.TotalSeconds, 18, 23);
+    }
+
+    /// <summary>Leaves the computer locked, so it only runs when asked for, after everything else.</summary>
+    [Fact(Explicit = true)]
+    public async Task Locking_the_computer_stops_the_clock()
+    {
+        var window = await OpenAsync("charmap.exe");
         await Desktop.BringToFrontAsync(window);
-        var status = await Installation.WaitForAsync(
-            async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
-            "the extension to connect");
-        Assert.Equal(["msedge"], status.ConnectedBrowsers);
-
-        Console.WriteLine($"Actual connection {DateTimeOffset.UtcNow:mm:ss.f}");
-        await Desktop.UseAsync(TimeSpan.FromSeconds(5));
-        Console.WriteLine($"Actual second website {DateTimeOffset.UtcNow:mm:ss.f}");
-        _installation.Start(edge, [.. options, $"http://second.example:{port}/"]);
-        await Desktop.UseAsync(TimeSpan.FromSeconds(5));
-
-        // In front of the browser, another app takes over and the website stops counting.
-        var other = await OpenAsync("charmap.exe");
-        await Desktop.BringToFrontAsync(other);
+        await _installation.StartTrackerAsync();
         await Desktop.UseAsync(TimeSpan.FromSeconds(4));
-        await _installation.Client.SendAsync(RequestType.Save);
-
+        Assert.True(LockWorkStation());
+        await Task.Delay(3000, TestContext.Current.CancellationToken);
+        var status = await _installation.Client.SendAsync(RequestType.Save);
         using var database = _installation.OpenDatabase();
-        var websites = database.GetWebsites(Everything);
-        var totals = database.GetTotals(Everything);
-        var browser = database.GetApps(Everything).Single(a => a.App.ProcessName == "msedge").Duration;
-        foreach (var entry in database.GetTimeline(Everything))
-        {
-            Console.WriteLine($"Measured {entry.App.ProcessName} {entry.Start:mm:ss.f} to {entry.End:mm:ss.f}: " +
-                string.Join(", ", entry.Websites.Select(w => $"{w.Domain} {w.Start:mm:ss.f} to {w.End:mm:ss.f}")));
-        }
+        var locked = database.GetTotals(Everything).Active;
 
-        Console.WriteLine($"Edge {browser}: {string.Join(", ", websites.Select(w => $"{w.Domain} {w.Duration}"))}. Total {totals.Active}.");
-
-        Assert.InRange(websites.Single(w => w.Domain == "first.example").Duration.TotalSeconds, 4, 9);
-        Assert.InRange(websites.Single(w => w.Domain == "second.example").Duration.TotalSeconds, 3, 8);
-        Assert.True(totals.Websites <= browser);
-        Assert.Equal(
-            totals.Active,
-            database.GetApps(Everything).Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
+        // Shorter than the idle time, so idling can't be what stops it.
+        await Task.Delay(10_000, TestContext.Current.CancellationToken);
+        await _installation.Client.SendAsync(RequestType.Save);
+        var later = database.GetTotals(Everything).Active;
+        Console.WriteLine($"Measured {locked} when locked and {later} ten seconds later. App: {status?.CurrentApp ?? "none"}.");
+        Assert.Equal(locked, later);
+        Assert.InRange(locked.TotalSeconds, 3, 6);
     }
 
     [Fact]
@@ -188,55 +165,19 @@ public sealed class TrackingTests : IDisposable
         Assert.True(active.PrivateMegabytes < 100, active.ToString());
     }
 
-    private static TimeRange Everything => new(DateTimeOffset.UnixEpoch, DateTimeOffset.UtcNow.AddDays(1));
-
     private static void AssertClose(TimeSpan expected, TimeSpan actual) =>
         Assert.True((expected - actual).Duration() <= Tolerance, $"Expected {expected} but measured {actual}.");
 
     private static void AssertNoOverlap(IReadOnlyList<TimelineEntry> timeline) =>
         Assert.All(timeline.Zip(timeline.Skip(1)), pair => Assert.True(pair.First.End <= pair.Second.Start));
 
-    private static HttpListener StartSite(out int port)
-    {
-        // The browser sends its own host name, so listen on every name. Runners allow this.
-        port = Random.Shared.Next(20_000, 40_000);
-        var listener = new HttpListener();
-        listener.Prefixes.Add($"http://+:{port}/");
-        listener.Start();
-        _ = Task.Run(async () =>
-        {
-            while (listener.IsListening)
-            {
-                var context = await listener.GetContextAsync();
-                context.Response.ContentType = "text/html";
-                await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes("<title>Test page</title>"));
-                context.Response.Close();
-            }
-        });
-        return listener;
-    }
+    private const uint ContinuousState = 0x80000000;
+    private const uint DisplayRequired = 2;
 
-    /// <summary>Opens the first of several apps that exists, since Windows versions differ.</summary>
-    private async Task<Window> OpenAsync(params string[] names)
-    {
-        foreach (var name in names)
-        {
-            try
-            {
-                var before = _automation.GetDesktop().FindAllChildren()
-                    .Select(w => w.Properties.NativeWindowHandle.ValueOrDefault).ToHashSet();
-                _installation.Start(name);
-                return await Desktop.WaitForWindowAsync(
-                    _automation,
-                    w => !before.Contains(w.Properties.NativeWindowHandle.Value) && !string.IsNullOrEmpty(w.Name),
-                    name);
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                // Not on this version of Windows.
-            }
-        }
+    [DllImport("kernel32.dll")]
+    private static extern uint SetThreadExecutionState(uint state);
 
-        throw new InvalidOperationException($"None of {string.Join(", ", names)} could be opened.");
-    }
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool LockWorkStation();
 }

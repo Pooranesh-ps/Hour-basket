@@ -4,24 +4,15 @@ using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
-using FlaUI.UIA3;
+using Microsoft.Win32;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
 
 namespace TimeTrace.DesktopTests;
 
 /// <summary>Drives the real dashboard the way a person would.</summary>
-public sealed class DashboardTests : IDisposable
+public sealed class DashboardTests : DesktopTest
 {
-    private readonly Installation _installation = new();
-    private readonly UIA3Automation _automation = new();
-
-    public void Dispose()
-    {
-        _automation.Dispose();
-        _installation.Dispose();
-    }
-
     [Fact]
     public async Task Without_data_the_dashboard_says_so()
     {
@@ -155,7 +146,123 @@ public sealed class DashboardTests : IDisposable
         }
     }
 
-    private static TimeRange Everything => new(DateTimeOffset.UnixEpoch, DateTimeOffset.UtcNow.AddDays(1));
+    [Fact]
+    public async Task Reports_are_saved_through_the_save_dialog()
+    {
+        var window = await OpenAsync(sample: true, AppTheme.Light);
+        Select(window, "Reports");
+        foreach (var (item, header) in new[]
+        {
+            ("Totals for this period (CSV)", "Type,Name"),
+            ("Every session in this period (CSV)", "Type,Application"),
+        })
+        {
+            var path = Path.Combine(_installation.Paths.DataFolder, $"{header.Replace(',', '-')}.csv");
+            await FindAsync(window, "Daily average");
+            (await FindByIdAsync(window, "Export")).AsButton().Invoke();
+            (await FindAsync(window, item)).AsMenuItem().Invoke();
+            var dialog = await Installation.WaitForAsync(
+                () => Task.FromResult(_automation.GetDesktop().FindFirstDescendant(c => c.ByClassName("#32770"))), "the save dialog");
+            var name = await Installation.WaitForAsync(
+                () => Task.FromResult(dialog.FindFirstDescendant(c => c.ByAutomationId("1001"))), "the file name");
+            name.AsTextBox().Text = path;
+            dialog.FindFirstDescendant(c => c.ByAutomationId("1"))!.AsButton().Invoke();
+            await Installation.WaitForAsync(
+                () => Task.FromResult(File.Exists(path) && new FileInfo(path).Length > 200 ? path : null), "the file");
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            var text = await File.ReadAllLinesAsync(path, TestContext.Current.CancellationToken);
+            Console.WriteLine($"Measured {text.Length} lines, starting with {text[0]}");
+            Assert.StartsWith(header, text[0], StringComparison.Ordinal);
+            Assert.Contains(text, line => line.Contains("Visual Studio Code", StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public async Task Start_with_Windows_registers_a_command_that_starts_the_tracker()
+    {
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        var window = await OpenAsync(sample: false, AppTheme.Light);
+        Select(window, "Settings");
+        var toggle = (await FindAsync(window, "Start with Windows", ControlType.Button)).AsToggleButton();
+        toggle.Toggle();
+        try
+        {
+            var command = await Installation.WaitForAsync(() => Task.FromResult(ReadCommand()), "the sign-in entry");
+            window.Close();
+            await _installation.Client.SendAsync(RequestType.Quit);
+            await Task.Delay(2000, TestContext.Current.CancellationToken);
+            Assert.Null(await _installation.Client.SendAsync(RequestType.Status));
+
+            // Windows runs the text of the entry as it is.
+            _installation.Start("cmd.exe", "/c", "start", "", command.Trim('"'));
+            await Installation.WaitForAsync(() => _installation.Client.SendAsync(RequestType.Status), "the tracker");
+        }
+        finally
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            key?.DeleteValue("TimeTrace", throwOnMissingValue: false);
+        }
+
+        static string? ReadCommand()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("TimeTrace") as string;
+        }
+    }
+
+    [Fact]
+    public async Task The_tray_menu_pauses_opens_and_quits()
+    {
+        var tracker = await _installation.StartTrackerAsync();
+
+        await ChooseInTrayAsync("Pause tracking");
+        await Installation.WaitForAsync(
+            async () => await _installation.Client.SendAsync(RequestType.Status) is { IsPaused: true } s ? s : null, "pause");
+        await ChooseInTrayAsync("Resume tracking");
+        await Installation.WaitForAsync(
+            async () => await _installation.Client.SendAsync(RequestType.Status) is { IsPaused: false } s ? s : null, "resume");
+
+        await ChooseInTrayAsync("Open TimeTrace");
+        var window = await Desktop.WaitForWindowAsync(_automation, w => w.Name == "TimeTrace", "the dashboard");
+        await FindAsync(window, "By hour");
+        window.Close();
+
+        await ChooseInTrayAsync("Quit and stop tracking");
+        Assert.True(tracker.WaitForExit(10_000));
+    }
+
+    private async Task ChooseInTrayAsync(string command)
+    {
+        var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcon()), "the tray icon");
+        icon.RightClick();
+        var item = await Installation.WaitForAsync(
+            () => Task.FromResult(_automation.GetDesktop().FindFirstChild(c => c.ByClassName("#32768"))
+                ?.FindFirstDescendant(c => c.ByName(command))),
+            $"\"{command}\" in the tray menu");
+        item.Click();
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Windows hides new icons behind an arrow in the taskbar.</summary>
+    private AutomationElement? FindTrayIcon()
+    {
+        foreach (var name in new[] { "TopLevelWindowForOverflowXamlIsland", "NotifyIconOverflowWindow", "Shell_TrayWnd" })
+        {
+            var icon = _automation.GetDesktop().FindFirstChild(c => c.ByClassName(name))
+                ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
+                .FirstOrDefault(b => b.Properties.Name.ValueOrDefault?.StartsWith("TimeTrace", StringComparison.Ordinal) == true);
+            if (icon is { IsOffscreen: false })
+            {
+                return icon;
+            }
+        }
+
+        _automation.GetDesktop().FindFirstChild(c => c.ByClassName("Shell_TrayWnd"))
+            ?.FindAllDescendants(c => c.ByControlType(ControlType.Button))
+            .FirstOrDefault(b => b.Properties.Name.ValueOrDefault?.Contains("hidden icons", StringComparison.OrdinalIgnoreCase) == true)
+            ?.Click();
+        return null;
+    }
 
     private static string Format(TimeSpan time) => time < TimeSpan.FromMinutes(1)
         ? $"{(int)time.TotalSeconds}s"

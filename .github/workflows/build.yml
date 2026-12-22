@@ -32,6 +32,9 @@ jobs:
         run: dotnet test --project tests/TimeTrace.WindowsTests --no-build --configuration Release
       - name: Publish
         run: ./scripts/publish.ps1
+      - name: Install Brave
+        continue-on-error: true
+        run: choco install brave --no-progress -y | Select-Object -Last 3
       - name: Desktop tests
         env:
           TIMETRACE_RESULTS: ${{ github.workspace }}\dist\results
@@ -52,6 +55,10 @@ jobs:
       - name: Install, upgrade and uninstall
         if: always()
         run: ./scripts/test-installer.ps1
+      # Last, because nothing can unlock the machine again.
+      - name: Lock test
+        if: always()
+        run: tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput -explicit only
       - uses: actions/upload-artifact@v7
         if: always()
         with:
