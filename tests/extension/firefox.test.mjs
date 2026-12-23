@@ -36,7 +36,8 @@ before(async () => {
   await startSite();
   await startTracker();
 
-  driver = spawn("geckodriver", ["--port", PORT], {
+  // Newer versions of Firefox let a test click on an extension's own pages only with system access.
+  driver = spawn("geckodriver", ["--port", PORT, "--allow-system-access"], {
     env: { ...process.env, HOME: work, HOURBASKET_DATA: data },
     stdio: "ignore",
   });

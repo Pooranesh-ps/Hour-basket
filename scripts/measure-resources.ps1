@@ -20,7 +20,11 @@ function Start-Program($path, $data, [switch]$AsHost) {
     $start.Environment["HOURBASKET_DATA"] = $data
     $start.RedirectStandardInput = $AsHost
     $start.RedirectStandardOutput = $AsHost
-    [Diagnostics.Process]::Start($start)
+    $process = [Diagnostics.Process]::Start($start)
+
+    # A browser reads every answer. Unread, they fill up after some minutes and everything waits.
+    if ($AsHost) { $null = $process.StandardOutput.BaseStream.CopyToAsync([IO.Stream]::Null) }
+    $process
 }
 
 # What a browser sends: the length of the message, then the message.
