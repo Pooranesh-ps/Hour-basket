@@ -210,6 +210,11 @@ public sealed class DashboardTests : DashboardTest
         await Installation.WaitForAsync(
             () => Task.FromResult(window.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Normal ? window : null), "the window to return");
 
+        // Opening it again right after closing it must not end with no window at all.
+        window.Close();
+        window = await WaitForDashboardAsync(_installation.Start("HourBasket.exe"));
+        await FindAsync(window, "By hour");
+
         window.Close();
         await Task.Delay(3000, TestContext.Current.CancellationToken);
         Assert.NotNull(await _installation.Client.SendAsync(RequestType.Status));

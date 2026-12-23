@@ -41,6 +41,17 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), for example with `win
 ./scripts/build-installer.ps1         # Writes dist\installer
 ```
 
+## Build the Store package
+
+This needs the Windows SDK, which Visual Studio includes.
+
+```powershell
+./scripts/build-msix.ps1              # Writes dist\msix
+./scripts/test-msix.ps1               # Only for test machines: installs the package with a temporary certificate
+```
+
+[MSIX.md](MSIX.md) explains the package and what the Store asks for.
+
 ## Release
 
 1. Change `Version` in `Directory.Build.props` and `version` in both extension manifests.

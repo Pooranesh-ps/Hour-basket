@@ -16,8 +16,8 @@ An assessment of publishing HourBasket as an MSIX package, and the design that c
 | D | Start at sign-in | Windows does not read a package's `Run` registry entry. A `windows.startupTask` in the manifest does the same, is off until the user turns it on, and appears in Task Manager. If the user turns it off there, the app cannot turn it on again | Setting tested, signing in not tested |
 | E | Tray icon | Unchanged, including its menu and pause | Tested |
 | F | Win32 functions | The front window, idle time, video playback, window events and process names work the same | Tested through the desktop tests |
-| G | Database | The history is in `%LOCALAPPDATA%\Packages\<package>\LocalState`, which is the same folder inside and outside the package. See [below](#why-the-history-has-its-own-folder) | Tested with the default folder before the move to `LocalState`; the move is being tested |
-| H | Updates | Windows refuses to update a running package unless it may close it. The Store does that. History and settings are kept. The tracker registers to be started again afterwards | Update tested, starting again is being tested |
+| G | Database | The history is in `%LOCALAPPDATA%\Packages\<package>\LocalState`, which is the same folder inside and outside the package. See [below](#why-the-history-has-its-own-folder) | Tested |
+| H | Updates | Windows refuses to update a running package unless it may close it. The Store does that. History and settings are kept. The tracker asks Windows to start it again afterwards, but after a forced update in the test Windows did not. Opening HourBasket or signing in starts it | Update tested. How a Store update behaves is not tested |
 | I | Uninstalling | Windows closes the programs and deletes everything, **including the history**, without asking. The app cannot change this, so the Store page should mention "Export all data" | Tested |
 | J | Browsers | A package's registry entries are hidden from browsers, so Native Messaging does not work. A direct connection on the same computer does, in Chrome, Edge, Brave and Firefox. See [below](#browsers) | Tested |
 

@@ -41,7 +41,12 @@ public partial class App : Application
         }
 
         _window = new MainWindow();
-        _window.Closed += (_, _) => Session.Dispose();
+        _window.Closed += (_, _) =>
+        {
+            // Closing takes a moment. Opened again in that time, the app would only call this window and quit.
+            AppInstance.GetCurrent().UnregisterKey();
+            Session.Dispose();
+        };
         AppInstance.GetCurrent().Activated += (_, _) => _window.DispatcherQueue.TryEnqueue(_window.BringToFront);
         _window.Activate();
     }

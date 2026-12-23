@@ -38,54 +38,44 @@ jobs:
         with:
           name: trial
           path: dist
-      - name: Reminder, two hours later
+      - name: Start again and again
         run: |
-          Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b); [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s); }'
-          function State { $s = 0; $null = [Win]::SHQueryUserNotificationState([ref]$s); $s }
-          $offer = [Win]::FindWindowW([NullString]::Value, "Microsoft account")
-          if ($offer -ne 0) { "Closing the offer: $([Win]::PostMessageW($offer, 0x10, 0, 0))"; Start-Sleep 5 }
-          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force }
-          "State now: $(State)"
-          Set-Date (Get-Date).AddHours(2)
-          Start-Sleep 3
-          "State two hours later: $(State)"
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $icon = [Windows.Forms.NotifyIcon]::new()
-          $icon.Icon = [Drawing.SystemIcons]::Information
-          $icon.Visible = $true
-          $icon.ShowBalloonTip(5000, "Comparison", "A notification from another program", "Info")
-          1..5 | ForEach-Object { Start-Sleep 1; [Windows.Forms.Application]::DoEvents() }
-          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput -method "*A_reached_daily*"
-          Copy-Item "$env:LOCALAPPDATA\Microsoft\Windows\Notifications\wpndatabase.db*" C:\ -ErrorAction Continue
-          python -c "import sqlite3; [print('Stored:', str(r)[:400]) for r in sqlite3.connect(r'C:\wpndatabase.db').execute('select h.PrimaryId, n.Type, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId')]"
-          Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings" -ErrorAction SilentlyContinue | Format-List
-          $icon.Dispose()
-          Set-Date (Get-Date).AddHours(-2)
+          $dumps = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\HourBasket.exe"
+          New-Item $dumps -Force | Out-Null
+          Set-ItemProperty $dumps DumpFolder C:\dumps
+          Set-ItemProperty $dumps DumpType 2 -Type DWord
+          Set-ItemProperty $dumps DumpCount 10 -Type DWord
+          1..3 | ForEach-Object -ThrottleLimit 3 -Parallel {
+            $lane = $_; $starts = 0; $closed = 0
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            while ($clock.Elapsed.TotalMinutes -lt 9) {
+              # A new history every fourth time, which also shows the welcome.
+              $data = "C:\data\$lane-$([math]::Floor($starts / 4))"
+              $start = [Diagnostics.ProcessStartInfo]::new("$using:PWD\dist\app\HourBasket.exe")
+              $start.UseShellExecute = $false
+              $start.Environment["HOURBASKET_DATA"] = $data
+              $app = [Diagnostics.Process]::Start($start); $starts++
+              if ($app.WaitForExit(4000)) {
+                $closed++
+                "Lane $lane, start $starts, after $([math]::Round($clock.Elapsed.TotalSeconds)) s: closed by itself with $($app.ExitCode.ToString('X'))"
+                Get-Content "$data\*.log" -ErrorAction SilentlyContinue
+              } else {
+                $null = $app.CloseMainWindow()
+                if (-not $app.WaitForExit(8000)) { "Lane ${lane}: did not close"; $app.Kill() }
+                elseif ($app.ExitCode) { "Lane ${lane}: ended with $($app.ExitCode.ToString('X')) when closed" }
+              }
+            }
+            "Lane ${lane}: $starts starts, $closed closed by themselves"
+          }
           exit 0
-      - name: All desktop tests
-        if: matrix.os == 'windows-11-arm'
+      - name: Reasons
+        if: always()
         run: |
-          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+          Get-ChildItem C:\dumps -ErrorAction SilentlyContinue | Format-Table Name, Length
+          $kind = $env:RUNNER_ARCH.ToLowerInvariant()
+          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\$kind\cdb.exe"
+          foreach ($dump in Get-ChildItem C:\dumps -Filter *.dmp -ErrorAction SilentlyContinue | Select-Object -First 2) {
+            & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols;$PWD\dist\app" -c ".exr -1; !analyze -v; ~*k 40; q" | Select-Object -Last 330
+          }
           exit 0
-  memory:
-    needs: build
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: trial
-          path: dist
-      - name: 45 minutes with 4 GB
-        run: |
-          $total = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
-          "Memory: $([math]::Round($total / 1GB, 1)) GB, processors: $env:NUMBER_OF_PROCESSORS"
-          # Another program keeps everything above 4 GB in use.
-          $code = "`$held = foreach (`$i in 1..$([int](($total - 4GB) / 256MB))) { `$b = [byte[]]::new(256MB); for (`$j = 0; `$j -lt `$b.Length; `$j += 4096) { `$b[`$j] = 1 }; , `$b }; while (`$true) { foreach (`$b in `$held) { for (`$j = 0; `$j -lt `$b.Length; `$j += 65536) { `$b[`$j] = 1 } }; Start-Sleep 20 }"
-          $ballast = Start-Process pwsh -ArgumentList "-NoProfile", "-EncodedCommand", ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))) -PassThru
-          Start-Sleep 90
-          "Free: $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 2)) GB, held: $([math]::Round((Get-Process -Id $ballast.Id).WorkingSet64 / 1GB, 2)) GB"
-          ./scripts/measure-resources.ps1 -Folders dist\app -Minutes 45
-          "Free: $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 2)) GB, held: $([math]::Round((Get-Process -Id $ballast.Id).WorkingSet64 / 1GB, 2)) GB"
-          Stop-Process -Id $ballast.Id

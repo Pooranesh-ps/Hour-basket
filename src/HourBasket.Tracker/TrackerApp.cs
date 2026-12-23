@@ -257,7 +257,10 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
         {
             _reachedLimit = reminder.Remaining == TimeSpan.Zero ? reminder.Limit : null;
             var (title, text) = ReminderText.Describe(reminder);
-            _tray.ShowNotification(title, text);
+            if (!_tray.ShowNotification(title, text))
+            {
+                _log.Error("Windows did not accept a reminder.");
+            }
         }
     }
 

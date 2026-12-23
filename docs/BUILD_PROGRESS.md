@@ -1,8 +1,8 @@
 # Build progress
 
-Updated 23 December 2026.
+Updated 24 December 2026.
 
-**Current phase:** version 0.1.0 is built and tested on GitHub's Windows machines. What remains needs a real Windows 10 or 11 computer, or signing.
+**Current phase:** HourBasket 0.1.0 (called TimeTrace until 24 December) is built and tested on GitHub's Windows machines, as an installer and as a Microsoft Store package. What remains needs a personal computer, the owner's Store account, or the browser stores. [Release readiness](RELEASE_READINESS.md) has the details.
 
 ## Status
 
@@ -23,7 +23,10 @@ Updated 23 December 2026.
 | Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
 | CSV export | Yes | Yes | Yes | Yes, through the save dialog, including "Export all data" | No |
 | Start at sign-in | Yes | Yes | No | Yes, except for signing in: the setting works and its command starts the tracker | No |
-| Installer: install, update, uninstall | Yes | Yes | | Yes, silently | No |
+| Daily limits and their reminder | Yes | Yes | Yes | Settings yes. REMINDER | No |
+| Installer: install, update, uninstall | Yes | Yes | | Yes, silently, and on Windows 11 | No |
+| Updating from TimeTrace | Yes | Yes | Yes | Yes, and on Windows 11 | No |
+| Store package | Yes | Yes | | Yes, with a certificate made for the test | No |
 
 "Used" means a person tried it. Nobody has done that yet.
 
@@ -53,10 +56,9 @@ Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock t
 
 ## Next actions
 
-1. On a Windows 10 or 11 computer where it can run, go through [the checks by hand](TESTING.md#check-by-hand).
-2. Choose how to sign: a certificate, or a Microsoft Store release. The Store needs an MSIX package that can register the browser host.
-3. Publish the extensions in the Chrome, Edge and Firefox stores.
-4. Tag `v0.1.0` and publish the draft release.
+1. Use the app for a week on a personal computer and go through [the checks by hand](TESTING.md#check-by-hand).
+2. Open the developer account and reserve the name, then follow [the steps before submitting](MSIX.md#before-submitting).
+3. Publish the extensions in the browser stores, and add their IDs.
 
 ## Where things are
 

@@ -53,14 +53,15 @@ internal sealed unsafe class TrayIcon : IDisposable
         && state is >= NativeMethods.UserBusy and <= NativeMethods.UserPresenting;
 
     /// <summary>Shows a silent Windows notification, which Do Not Disturb holds back.</summary>
-    public void ShowNotification(string title, string text)
+    /// <returns>Whether Windows accepted it, which does not mean that it was seen.</returns>
+    public bool ShowNotification(string title, string text)
     {
         var data = CreateData(NativeMethods.NotifyFlagInfo);
         Copy(title, data.InfoTitle, 64);
         Copy(text, data.Info, 256);
         data.InfoFlags = NativeMethods.InfoUserIcon | NativeMethods.InfoNoSound;
         data.BalloonIcon = _icon;
-        NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data);
+        return NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data);
     }
 
     public void OnCallback(nint lParam, bool isPaused)
