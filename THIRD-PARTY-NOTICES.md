@@ -12,7 +12,7 @@ TimeTrace is released under the [MIT License](LICENSE). The installed app includ
 | [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3719.77/License), included by WinUI and not used by TimeTrace | BSD-style |
 | [Windows SDK projection for .NET](https://aka.ms/WinSDKLicenseURL) | Windows SDK licence |
 
-Used only for development and not included in the app: xUnit.net (Apache 2.0), FlaUI (MIT), Playwright (Apache 2.0), and Inno Setup, whose own licence also covers the setup program it creates.
+Used only for development and not included in the app: xUnit.net (Apache 2.0), FlaUI (MIT), Axe.Windows (MIT), Playwright (Apache 2.0), and Inno Setup, whose own licence also covers the setup program it creates.
 
 ## WebView2 SDK
 

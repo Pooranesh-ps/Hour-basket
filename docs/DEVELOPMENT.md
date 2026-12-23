@@ -58,6 +58,7 @@ To sign the installer, sign the `.exe` and `.dll` files in `dist\app` that belon
 | `Microsoft.Data.Sqlite` | Reads and writes the local database |
 | `xunit.v3` | Runs the tests |
 | `FlaUI.UIA3` | Operates the dashboard in tests |
+| `Axe.Windows` | Microsoft's accessibility checks, used in tests |
 | `playwright` | Runs the extension in a real browser in tests |
 
 Only the first two are part of the app. See [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).

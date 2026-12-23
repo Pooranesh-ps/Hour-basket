@@ -30,5 +30,5 @@ These need a person or hardware that the test machines do not have:
 
 - Unlocking, sleep and wake, signing out, and starting at sign-in.
 - Moving between screens with different scaling.
-- A real video playing without input for longer than the idle time.
+- Listening to each page with Narrator, and using larger text from the Windows accessibility settings.
 - A normal day of use, compared with what you remember.

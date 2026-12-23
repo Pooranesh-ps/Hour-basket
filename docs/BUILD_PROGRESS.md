@@ -13,13 +13,15 @@ Updated 23 December 2026.
 | Pause, single tracker, recovery after a crash | Yes | Yes | Yes | Yes | No |
 | Locking | Yes | Yes | Simulated | Yes, the clock stops | No |
 | Sleep and sign-out | Yes | Yes | Simulated | **No** | No |
-| Video counts as active | Yes | Yes | Yes, simulated | In part: an app that keeps the screen on, not a real video | No |
+| Video counts as active | Yes | Yes | Yes, simulated | Yes, a real video in Chrome, Edge and Firefox, playing and paused | No |
 | Tray icon and menu | Yes | Yes | No | Yes, every command | No |
 | Websites in Edge | Yes | Yes | Yes | Yes, the real browser and tracker | No |
 | Websites in Chrome, Brave and Firefox | Yes | Yes | Yes | Yes, the real browsers and tracker | No |
 | Dashboard and all pages, light and dark | Yes | Yes | Data only | Yes | No |
+| Keyboard and screen reader access | Yes | Yes | Texts only | Yes, Tab on every page and Microsoft's Axe checks. Not with Narrator itself | No |
+| Small windows and 175% scaling | Yes | Yes | | Yes, at 640 x 480 and at 175% | No |
 | Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
-| CSV export | Yes | Yes | Yes | Yes, through the save dialog. "Export all data" in Settings is untested | No |
+| CSV export | Yes | Yes | Yes | Yes, through the save dialog, including "Export all data" | No |
 | Start at sign-in | Yes | Yes | No | Yes, except for signing in: the setting works and its command starts the tracker | No |
 | Installer: install, update, uninstall | Yes | Yes | | Yes, silently | No |
 
@@ -27,7 +29,7 @@ Updated 23 December 2026.
 
 ## Test results
 
-Last full run: 104 unit tests, 4 Windows API tests, 21 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
+Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
 
 ## Bugs found and fixed
 
@@ -37,6 +39,10 @@ Last full run: 104 unit tests, 4 Windows API tests, 21 desktop tests, the lock t
 - The published app was 278 MB. Leaving out unused Windows components made it 216 MB.
 - The dashboard could crash when an exported file could not be written. The fix is not covered by a test, because Windows refuses locked files before TimeTrace writes.
 - The extension's messages did not match what the tracker expected.
+- Screen readers read out raw program data for each row in Applications and Websites, stopped at lists without a name, and did not say messages such as a wrong website address.
+- The keyboard could not go back from a history. Alt+Left now does.
+- The layout for small windows never took effect on the Dashboard and Reports pages, and cut off text.
+- Scrolling pages were cut off above the bottom of the window.
 
 ## Known problems
 
