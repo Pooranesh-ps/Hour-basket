@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO.Pipelines;
 using System.IO.Pipes;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using TimeTrace.BrowserBridge;
@@ -162,6 +163,8 @@ public sealed class BrowserHostTests : IAsyncDisposable
         public void OnConnected(int connectionId, NamedPipeServerStream pipe)
         {
         }
+
+        public bool TryConnectBrowser(int connectionId, IPEndPoint client) => true;
 
         public Task<TrackerStatus> HandleAsync(int connectionId, TrackerRequest request)
         {

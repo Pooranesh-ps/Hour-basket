@@ -33,10 +33,16 @@ public sealed class AppPaths
 
     public static AppPaths ForCurrentUser()
     {
-        var folder = Environment.GetEnvironmentVariable(DataFolderVariable);
-        return new AppPaths(string.IsNullOrWhiteSpace(folder)
-            ? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TimeTrace")
-            : folder);
+        if (Environment.GetEnvironmentVariable(DataFolderVariable) is { } folder && !string.IsNullOrWhiteSpace(folder))
+        {
+            return new AppPaths(folder);
+        }
+
+        // Windows gives each package a folder and deletes it with the package. Elsewhere under AppData
+        // a package would open an installed version's database, but keep its log file separately.
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return new AppPaths(PackageIdentity.FamilyName is { } package
+            ? Path.Combine(local, "Packages", package, "LocalState")
+            : Path.Combine(local, "TimeTrace"));
     }
 }

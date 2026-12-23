@@ -70,6 +70,21 @@ internal static unsafe partial class NativeMethods
     public static partial nint GetCurrentProcess();
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct TcpRow
+    {
+        public uint State;
+        public uint LocalAddress;
+        public uint LocalPort;
+        public uint RemoteAddress;
+        public uint RemotePort;
+        public uint ProcessId;
+    }
+
+    [LibraryImport("iphlpapi.dll")]
+    public static partial uint GetExtendedTcpTable(
+        byte* table, ref uint size, [MarshalAs(UnmanagedType.Bool)] bool isSorted, uint family, int kind, uint reserved);
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct WindowClass
     {
         public uint Style;
@@ -218,4 +233,10 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool GetNamedPipeClientProcessId(nint pipe, out uint processId);
+
+    // Not after a crash, a hang or a restart of Windows.
+    public const int RestartAfterUpdateOnly = 1 | 2 | 8;
+
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    public static partial int RegisterApplicationRestart(string? arguments, int flags);
 }

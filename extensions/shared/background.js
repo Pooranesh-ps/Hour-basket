@@ -6,6 +6,10 @@ const api = globalThis.browser ?? globalThis.chrome;
 const HOST = "com.timetrace.host";
 const RETRY_ALARM = "retry";
 
+// The app from the Microsoft Store can't register a native host, so it listens here, on this computer only.
+const SOCKETS = [47821, 47822, 47823].map((number) => `ws://127.0.0.1:${number}/timetrace`);
+const KEEP_AWAKE = 20_000; // The browser stops this script after 30 seconds without a message.
+
 let port = null;
 let sequence = 0;
 let lastSent; // Undefined until something is sent on the current connection.
@@ -70,19 +74,25 @@ function setStatus(next) {
   api.runtime.sendMessage({ type: "status", status }).catch(() => {});
 }
 
+function onMessage(message) {
+  setStatus({
+    connection: message.isConnected ? "connected" : "app-closed",
+    isPaused: Boolean(message.isPaused),
+  });
+}
+
 // While the connection is open the browser keeps this script running.
 function connect() {
   if (port) return;
 
   const opened = api.runtime.connectNative(HOST);
+  let hasAnswered = false;
   port = opened;
   lastSent = undefined;
 
   opened.onMessage.addListener((message) => {
-    setStatus({
-      connection: message.isConnected ? "connected" : "app-closed",
-      isPaused: Boolean(message.isPaused),
-    });
+    hasAnswered = true;
+    onMessage(message);
   });
 
   opened.onDisconnect.addListener((closed) => {
@@ -90,10 +100,46 @@ function connect() {
     const error = closed?.error ?? api.runtime.lastError;
     console.debug("TimeTrace's host closed.", error?.message);
     if (port === opened) port = null;
-    setStatus({ connection: "not-installed", isPaused: false });
+    if (hasAnswered) setStatus({ connection: "not-installed", isPaused: false });
+    else connectSocket(0);
   });
 
   report();
+}
+
+function connectSocket(index) {
+  if (port) return;
+  if (index === SOCKETS.length) {
+    setStatus({ connection: "not-installed", isPaused: false });
+    return;
+  }
+
+  const socket = new WebSocket(SOCKETS[index]);
+  const opened = { postMessage: (message) => socket.send(JSON.stringify(message)) };
+  let timer;
+
+  socket.onopen = () => {
+    if (port) {
+      socket.close();
+      return;
+    }
+
+    port = opened;
+    lastSent = undefined;
+    timer = setInterval(() => opened.postMessage({ type: "status" }), KEEP_AWAKE);
+    opened.postMessage({ type: "status" });
+    report();
+  };
+  socket.onmessage = (event) => onMessage(JSON.parse(event.data));
+  socket.onclose = () => {
+    clearInterval(timer);
+    if (port === opened) {
+      port = null;
+      setStatus({ connection: "not-installed", isPaused: false });
+    } else {
+      connectSocket(index + 1);
+    }
+  };
 }
 
 api.tabs.onActivated.addListener(report);

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Net;
 using TimeTrace.Core;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
@@ -83,6 +84,18 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
         {
             _window.Post(() => _browsers.Connect(connectionId, browser));
         }
+    }
+
+    public bool TryConnectBrowser(int connectionId, IPEndPoint client)
+    {
+        // Windows doesn't tell which program another user's process is, so those are refused here.
+        if (BrowserIdentity.Find(client) is not { } browser)
+        {
+            return false;
+        }
+
+        _window.Post(() => _browsers.Connect(connectionId, browser));
+        return true;
     }
 
     public Task<TrackerStatus> HandleAsync(int connectionId, TrackerRequest request)

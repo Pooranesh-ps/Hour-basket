@@ -350,6 +350,21 @@ public sealed class DashboardTests : DashboardTest
         Select(window, "Settings");
         var toggle = (await FindAsync(window, "Start with Windows", ControlType.Button)).AsToggleButton();
         toggle.Toggle();
+        if (Installation.IsPackaged)
+        {
+            // Windows keeps the state of a package's sign-in task here. 2 is on.
+            var state = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\"
+                + Path.GetFileName(Installation.AppFolder) + @"\Tracker";
+            await Installation.WaitForAsync(
+                () =>
+                {
+                    using var task = Registry.CurrentUser.OpenSubKey(state);
+                    return Task.FromResult(task?.GetValue("State") is 2 ? task : null);
+                },
+                "the sign-in task to be on");
+            return;
+        }
+
         try
         {
             var command = await Installation.WaitForAsync(() => Task.FromResult(ReadCommand()), "the sign-in entry");

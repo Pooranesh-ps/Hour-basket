@@ -1,34 +1,59 @@
 using Microsoft.Win32;
+using TimeTrace.Core;
+using Windows.ApplicationModel;
 
 namespace TimeTrace.App.Services;
 
-/// <summary>Starts the tracker when this user signs in, through the usual per-user registry key.</summary>
+/// <summary>
+/// Starts the tracker when this user signs in: through the usual per-user registry key, or through
+/// the task in the manifest when TimeTrace runs from a package, whose registry Windows does not read.
+/// </summary>
 public static class StartupSetting
 {
     private const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "TimeTrace";
+    private const string TaskName = "Tracker";
 
     private static string Command => $"\"{Path.Combine(AppContext.BaseDirectory, "TimeTrace.Tracker.exe")}\"";
 
-    public static bool IsEnabled
+    public static async Task<bool> IsEnabledAsync()
     {
-        get
+        if (PackageIdentity.FamilyName is not null)
         {
-            using var key = Registry.CurrentUser.OpenSubKey(KeyPath);
-            return string.Equals(key?.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase);
+            return (await StartupTask.GetAsync(TaskName)).State
+                is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
         }
 
-        set
+        using var key = Registry.CurrentUser.OpenSubKey(KeyPath);
+        return string.Equals(key?.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Windows can refuse for a package, if the user turned it off in Task Manager.</summary>
+    public static async Task SetEnabledAsync(bool isEnabled)
+    {
+        if (PackageIdentity.FamilyName is not null)
         {
-            using var key = Registry.CurrentUser.CreateSubKey(KeyPath);
-            if (value)
+            var task = await StartupTask.GetAsync(TaskName);
+            if (isEnabled)
             {
-                key.SetValue(ValueName, Command);
+                await task.RequestEnableAsync();
             }
             else
             {
-                key.DeleteValue(ValueName, throwOnMissingValue: false);
+                task.Disable();
             }
+
+            return;
+        }
+
+        using var key = Registry.CurrentUser.CreateSubKey(KeyPath);
+        if (isEnabled)
+        {
+            key.SetValue(ValueName, Command);
+        }
+        else
+        {
+            key.DeleteValue(ValueName, throwOnMissingValue: false);
         }
     }
 }

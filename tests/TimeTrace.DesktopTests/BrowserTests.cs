@@ -28,7 +28,7 @@ public sealed class BrowserTests : DesktopTest
     {
         var program = Find(@"Microsoft\Edge\Application\msedge.exe");
         using var registration = new HostRegistration(@"Software\Microsoft\Edge", "chromium");
-        var extension = Path.Combine(Installation.AppFolder, "extensions", "chromium");
+        var extension = Path.Combine(Installation.ExtensionsFolder, "chromium");
         await CheckAsync(
             "msedge",
             url => Task.FromResult(_installation.Start(
@@ -52,7 +52,7 @@ public sealed class BrowserTests : DesktopTest
                 _installation.Start(program, [.. ChromiumOptions, .. debugger.Options, url]);
 
                 // Chrome no longer accepts extensions on its command line.
-                await debugger.LoadExtensionAsync(Path.Combine(Installation.AppFolder, "extensions", "chromium"));
+                await debugger.LoadExtensionAsync(Path.Combine(Installation.ExtensionsFolder, "chromium"));
             },
             url => Task.FromResult(_installation.Start(program, [.. ChromiumOptions, url])));
     }
@@ -113,7 +113,7 @@ public sealed class BrowserTests : DesktopTest
             async url =>
             {
                 _installation.Start(driver, "--port", FirefoxDriver.Port);
-                await firefox.StartAsync(program, Path.Combine(Installation.AppFolder, "extensions", "firefox"));
+                await firefox.StartAsync(program, Path.Combine(Installation.ExtensionsFolder, "firefox"));
                 await firefox.OpenAsync(url);
             },
             firefox.OpenAsync);
@@ -141,6 +141,7 @@ public sealed class BrowserTests : DesktopTest
             async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
             "the extension to connect");
         Assert.Equal([process], status.ConnectedBrowsers);
+        Console.WriteLine($"Measured {process} connected {(Process.GetProcessesByName("TimeTrace.BrowserHost").Length > 0 ? "through the browser host" : "directly")}");
         await AllowTrackingAsync(window);
 
         var clock = Stopwatch.StartNew();
@@ -249,10 +250,21 @@ public sealed class BrowserTests : DesktopTest
         public HostRegistration(string browserKey, string manifest)
         {
             _key = browserKey + @"\NativeMessagingHosts\com.timetrace.host";
+            if (Installation.IsPackaged)
+            {
+                return;
+            }
+
             using var key = Registry.CurrentUser.CreateSubKey(_key);
             key.SetValue(null, Path.Combine(Installation.AppFolder, $"native-host-{manifest}.json"));
         }
 
-        public void Dispose() => Registry.CurrentUser.DeleteSubKey(_key, throwOnMissingSubKey: false);
+        public void Dispose()
+        {
+            if (!Installation.IsPackaged)
+            {
+                Registry.CurrentUser.DeleteSubKey(_key, throwOnMissingSubKey: false);
+            }
+        }
     }
 }
