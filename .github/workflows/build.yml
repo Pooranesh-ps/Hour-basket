@@ -1,90 +1,107 @@
-name: Find a crash
-on: push
+name: Build and test
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+    paths-ignore: ["**.md"]
+
 permissions:
   contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
+
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet publish tests/HourBasket.DesktopTests --configuration Release --runtime win-x64 --self-contained --output dist/tests
-      - run: ./scripts/publish.ps1
-      - run: Copy-Item src\HourBasket.App\bin\Release\net10.0-windows10.0.19041.0\win-x64\native\*.pdb dist\app -ErrorAction Continue
-      - uses: actions/upload-artifact@v7
-        with:
-          name: trial
-          path: dist
-          retention-days: 2
-  test:
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-11-arm, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: trial
-          path: dist
-      - name: Start again and again
+      - name: Build
+        run: dotnet build --configuration Release
+      - name: Unit tests
+        run: dotnet test --project tests/HourBasket.UnitTests --no-build --configuration Release
+      - name: Windows API tests
+        run: dotnet test --project tests/HourBasket.WindowsTests --no-build --configuration Release
+      - name: Publish
+        run: ./scripts/publish.ps1
+      - name: Install Brave
+        continue-on-error: true
+        run: choco install brave --no-progress -y | Select-Object -Last 3
+      - name: Desktop tests
+        env:
+          HOURBASKET_RESULTS: ${{ github.workspace }}\dist\results
         run: |
-          $dumps = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\HourBasket.exe"
-          New-Item $dumps -Force | Out-Null
-          Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting" Disabled 0 -Type DWord
-          $file = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\HourBasket.exe"
-          $exit = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\HourBasket.exe"
-          New-Item $file, $exit -Force | Out-Null
-          Set-ItemProperty $file GlobalFlag 0x200 -Type DWord
-          Set-ItemProperty $exit ReportingMode 2 -Type DWord
-          Set-ItemProperty $exit IgnoreSelfExits 1 -Type DWord
-          Set-ItemProperty $exit LocalDumpFolder C:\dumps
-          Set-ItemProperty $exit DumpType 2 -Type DWord
-          Set-ItemProperty $dumps DumpFolder C:\dumps
-          Set-ItemProperty $dumps DumpType 2 -Type DWord
-          Set-ItemProperty $dumps DumpCount 10 -Type DWord
-          1..3 | ForEach-Object -ThrottleLimit 3 -Parallel {
-            $lane = $_; $starts = 0; $closed = 0
-            $clock = [Diagnostics.Stopwatch]::StartNew()
-            while ($clock.Elapsed.TotalMinutes -lt 9) {
-              # A new history every fourth time, which also shows the welcome.
-              $data = "C:\data\$lane-$([math]::Floor($starts / 4))"
-              $start = [Diagnostics.ProcessStartInfo]::new("$using:PWD\dist\app\HourBasket.exe")
-              $start.UseShellExecute = $false
-              $start.Environment["HOURBASKET_DATA"] = $data
-              $app = [Diagnostics.Process]::Start($start); $starts++
-              if ($app.WaitForExit(4000)) {
-                $closed++
-                "Lane $lane, start $starts, after $([math]::Round($clock.Elapsed.TotalSeconds)) s: closed by itself with $($app.ExitCode.ToString('X'))"
-                Get-Content "$data\*.log" -ErrorAction SilentlyContinue
-              } else {
-                $null = $app.CloseMainWindow()
-                if (-not $app.WaitForExit(8000)) { "Lane ${lane}: did not close"; $app.Kill() }
-                elseif ($app.ExitCode) { "Lane ${lane}: start $starts, after $([math]::Round($clock.Elapsed.TotalSeconds)) s: ended with $($app.ExitCode.ToString('X')) when closed"; Get-Content "$data\*.log" -ErrorAction SilentlyContinue }
-              }
-            }
-            "Lane ${lane}: $starts starts, $closed closed by themselves"
-          }
-          exit 0
-      - name: Reasons
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          New-Item dist\results -ItemType Directory -Force | Out-Null
+          tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput
+      - name: Crash details
+        if: failure()
+        run: |
+          Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+      - name: Installer
         if: always()
         run: |
-          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-          Get-ChildItem C:\dumps -Recurse -File -ErrorAction SilentlyContinue | Format-Table FullName, Length
-          $kind = $env:RUNNER_ARCH.ToLowerInvariant()
-          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\$kind\cdb.exe"
-          foreach ($dump in Get-ChildItem C:\dumps -Recurse -Filter HourBasket*.dmp -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 3) {
-            & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols;$PWD\dist\app" -c ".exr -1; !analyze -v; ~*k 40; q" | Select-Object -Last 330
-          }
-          exit 0
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
+          ./scripts/build-installer.ps1 -SkipPublish
+      - name: Install, upgrade and uninstall
+        if: always()
+        run: ./scripts/test-installer.ps1
+      # Last, because nothing can unlock the machine again.
+      - name: Lock test
+        if: always()
+        run: tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput -explicit only
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-test-results
+          path: dist/results
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HourBasket-installer
+          path: |
+            dist/installer/*
+            dist/extensions/*.zip
+
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: dotnet build src/HourBasket.BrowserBridge
+      - run: python3 scripts/build-extensions.py
+      - run: npm ci && npx playwright install --no-shell chromium && npm test
+        working-directory: tests/extension
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, extension]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: HourBasket-installer
+          path: files
+      # A person checks the draft and publishes it.
+      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "HourBasket $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}

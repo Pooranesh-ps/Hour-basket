@@ -1,0 +1,29 @@
+name: Test the Store package
+
+# Started by hand, because it takes long and the package changes rarely.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/HourBasket.DesktopTests --configuration Release
+      - run: ./scripts/publish.ps1
+      - name: Install Brave
+        continue-on-error: true
+        run: choco install brave --no-progress -y | Select-Object -Last 3
+      - name: Install, use, update and uninstall
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          ./scripts/test-msix.ps1

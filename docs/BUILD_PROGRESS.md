@@ -23,7 +23,7 @@ Updated 24 December 2026.
 | Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
 | CSV export | Yes | Yes | Yes | Yes, through the save dialog, including "Export all data" | No |
 | Start at sign-in | Yes | Yes | No | Yes, except for signing in: the setting works and its command starts the tracker | No |
-| Daily limits and their reminder | Yes | Yes | Yes | Settings yes. REMINDER | No |
+| Daily limits and their reminder | Yes | Yes | Yes | Settings yes. The reminder itself has not been seen: the test machines show no notification of this kind from any program tried | No |
 | Installer: install, update, uninstall | Yes | Yes | | Yes, silently, and on Windows 11 | No |
 | Updating from TimeTrace | Yes | Yes | Yes | Yes, and on Windows 11 | No |
 | Store package | Yes | Yes | | Yes, with a certificate made for the test | No |
@@ -36,6 +36,10 @@ Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock t
 
 ## Bugs found and fixed
 
+- The dashboard sometimes did not open. The Windows App SDK's check for an open window failed with 0x8000FFFF when another copy started or closed at the same moment. HourBasket now has its own small check.
+- Opened again right after closing it, the dashboard could end up with no window at all.
+- A day with many sessions made the Timeline page crash.
+- The tracker's memory grew steadily, and it woke up more often than needed.
 - The published app could not start, because publishing left out its compiled interface.
 - Website time stopped while the browser showed a prompt of its own, such as "Save password?".
 - The window could open partly outside a small screen.
@@ -68,4 +72,5 @@ Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock t
 | `extensions/` | Browser extensions and host registration |
 | `installer/`, `scripts/` | Packaging |
 | `tests/` | All tests and the benchmark |
-| `.github/workflows/build.yml` | Builds and tests every push, and drafts a release for a tag |
+| `.github/workflows/build.yml` | Builds and tests every push that changes more than documents, and drafts a release for a tag |
+| `.github/workflows/package.yml` | Tests the Store package, when started by hand |
