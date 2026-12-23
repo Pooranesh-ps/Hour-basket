@@ -21,6 +21,8 @@ public sealed class BrowserTests : DesktopTest
             ontimeupdate="document.title = `Video playing ${Math.floor(currentTime)}`" onpause="setTimeout(() => document.title = 'Video paused', 500)"></video>
         """;
 
+    private const string QuestionTitle = "TimeTrace: website tracking";
+
     [Fact]
     public async Task Edge()
     {
@@ -131,7 +133,9 @@ public sealed class BrowserTests : DesktopTest
         await _installation.StartTrackerAsync();
         await openFirst($"http://first.example:{port}/private/path");
         var window = await Desktop.WaitForWindowAsync(
-            _automation, w => w.Name.Contains("first.example", StringComparison.Ordinal), process);
+            _automation,
+            w => w.Name.Contains("first.example", StringComparison.Ordinal) || w.Name.Contains(QuestionTitle, StringComparison.Ordinal),
+            process);
         await Desktop.BringToFrontAsync(window);
         var status = await Installation.WaitForAsync(
             async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
@@ -180,7 +184,9 @@ public sealed class BrowserTests : DesktopTest
     private static async Task AllowTrackingAsync(Window window)
     {
         var allow = await Installation.WaitForAsync(
-            () => Task.FromResult(window.FindFirstDescendant(c => c.ByName("Allow website tracking"))), "the extension's question");
+            () => Task.FromResult(window.Name.Contains(QuestionTitle, StringComparison.Ordinal)
+                ? window.FindFirstDescendant(c => c.ByName("Allow website tracking")) : null),
+            "the extension's question");
         allow.AsButton().Invoke();
         await Installation.WaitForAsync(
             () => Task.FromResult(window.FindFirstDescendant(c => c.ByName("Website tracking is on. You can close this tab."))), "the answer");

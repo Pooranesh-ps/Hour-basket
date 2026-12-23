@@ -132,6 +132,28 @@ public sealed class DashboardTests : DashboardTest
         (await FindAsync(window, "Track example.com again", ControlType.Button)).AsButton().Invoke();
         await Installation.WaitForAsync(
             () => Task.FromResult(database.GetExcludedDomains().Count == 0 ? "" : null), "the exclusion to go");
+
+        (await FindAsync(window, "Website to limit", ControlType.Edit)).AsTextBox().Text = "github.com";
+        (await FindAsync(window, "Limit website", ControlType.Button)).AsButton().Invoke();
+        var remove = await FindAsync(window, "Remove the limit for github.com", ControlType.Button);
+        remove.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        await CaptureAsync(window, "limits");
+        var limit = Assert.Single(database.GetDailyLimits());
+        var used = database.GetUsed(limit, GetToday());
+        Console.WriteLine($"Measured {used} on github.com today");
+        Assert.Equal(TimeSpan.FromHours(1), limit.Time);
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.FindAllDescendants(c => c.ByControlType(ControlType.Text))
+                .FirstOrDefault(text => text.Name.EndsWith(" of 1h 00m today", StringComparison.Ordinal))), "the time used");
+        remove.AsButton().Invoke();
+        await Installation.WaitForAsync(
+            () => Task.FromResult(database.GetDailyLimits().Count == 0 ? "" : null), "the limit to go");
+
+        static TimeRange GetToday()
+        {
+            var (start, end) = LocalDay.ToUtcRange(DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
+            return new TimeRange(start, end);
+        }
     }
 
     [Fact]
@@ -181,6 +203,12 @@ public sealed class DashboardTests : DashboardTest
         var window = await OpenAsync(sample: false, AppTheme.Light);
         var second = _installation.Start("TimeTrace.exe");
         Assert.True(second.WaitForExit(20_000));
+
+        // Starting it again also brings back a minimised window.
+        window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Minimized);
+        Assert.True(_installation.Start("TimeTrace.exe").WaitForExit(20_000));
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Normal ? window : null), "the window to return");
 
         window.Close();
         await Task.Delay(3000, TestContext.Current.CancellationToken);

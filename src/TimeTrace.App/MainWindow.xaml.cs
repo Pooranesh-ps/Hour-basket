@@ -7,6 +7,7 @@ using TimeTrace.App.Pages;
 using TimeTrace.App.Services;
 using TimeTrace.Database;
 using Windows.Graphics;
+using WinRT;
 
 namespace TimeTrace.App;
 
@@ -63,7 +64,7 @@ public sealed partial class MainWindow : Window
 
     public void BringToFront()
     {
-        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        if (GetPresenter() is { State: OverlappedPresenterState.Minimized } presenter)
         {
             presenter.Restore();
         }
@@ -120,12 +121,16 @@ public sealed partial class MainWindow : Window
         var height = Math.Min((int)(780 * scale), area.Height);
         AppWindow.MoveAndResize(new RectInt32(
             area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        if (GetPresenter() is { } presenter)
         {
             presenter.PreferredMinimumWidth = (int)(640 * scale);
             presenter.PreferredMinimumHeight = (int)(480 * scale);
         }
     }
+
+    // Compiled ahead of time, "is" does not recognise the real type of a Windows object. This asks the object.
+    private OverlappedPresenter? GetPresenter() =>
+        AppWindow.Presenter.Kind == AppWindowPresenterKind.Overlapped ? AppWindow.Presenter.As<OverlappedPresenter>() : null;
 
     private void UpdateStatus()
     {
@@ -160,7 +165,7 @@ public sealed partial class MainWindow : Window
     {
         var page = args.IsSettingsSelected
             ? typeof(SettingsPage)
-            : (args.SelectedItem as NavigationViewItem)?.Tag switch
+            : args.SelectedItem?.As<NavigationViewItem>().Tag switch
             {
                 "Dashboard" => typeof(DashboardPage),
                 "Applications" => typeof(ApplicationsPage),

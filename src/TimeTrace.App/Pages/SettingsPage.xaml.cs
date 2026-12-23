@@ -8,6 +8,7 @@ using TimeTrace.Core;
 using TimeTrace.Database;
 using TimeTrace.Presentation;
 using Windows.System;
+using WinRT;
 
 namespace TimeTrace.App.Pages;
 
@@ -221,7 +222,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
     private async void OnRemoveLimitClick(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is LimitRow { Limit: var limit })
+        if (sender.As<FrameworkElement>().DataContext is LimitRow { Limit: var limit })
         {
             await _session.ChangeRulesAsync(database =>
             {
@@ -276,7 +277,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
     private async void OnRemoveExclusionClick(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is Exclusion exclusion)
+        if (sender.As<FrameworkElement>().DataContext is Exclusion exclusion)
         {
             await _session.ChangeRulesAsync(database =>
             {
