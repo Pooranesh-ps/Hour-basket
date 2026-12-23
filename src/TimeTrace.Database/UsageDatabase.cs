@@ -26,7 +26,7 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
 
             // Write-ahead logging lets the dashboard read while the tracker writes, with fewer disk syncs.
             Execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
-            Migrations.Apply(_connection);
+            Migrations.Apply(_connection, path);
         }
         catch
         {
@@ -46,10 +46,14 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
         UsageDatabase? database = null;
         try
         {
-            database = new UsageDatabase(path);
-            if (database.IsHealthy())
+            // SQLite deletes the log next to a file that it does not recognise, so check that first.
+            if (HasDatabaseHeader(path))
             {
-                return (database, null);
+                database = new UsageDatabase(path);
+                if (database.IsHealthy())
+                {
+                    return (database, null);
+                }
             }
         }
         catch (SqliteException exception) when (IsDamage(exception))
@@ -60,7 +64,13 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
         database?.Dispose();
         var copy = $"{path}.damaged-{now.UtcDateTime:yyyyMMddHHmmss}";
         File.Move(path, copy);
-        File.Delete($"{path}-wal");
+
+        // The newest changes can still be in the log, so it stays with the damaged file.
+        if (File.Exists($"{path}-wal"))
+        {
+            File.Move($"{path}-wal", $"{copy}-wal");
+        }
+
         File.Delete($"{path}-shm");
         return (new UsageDatabase(path), copy);
     }
@@ -136,7 +146,7 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
         transaction.Commit();
     }
 
-    /// <summary>Deletes all recorded activity. Settings and exclusions are kept.</summary>
+    /// <summary>Deletes all recorded activity, also from safety copies. Settings and exclusions are kept.</summary>
     public void ClearHistory()
     {
         using (var transaction = _connection.BeginTransaction())
@@ -156,12 +166,35 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
 
         // Deleted rows can still be read from the file until it is rewritten.
         Execute("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);");
+
+        var path = _connection.DataSource;
+        foreach (var kind in new[] { "damaged", "before-upgrade" })
+        {
+            foreach (var copy in Directory.EnumerateFiles(Path.GetDirectoryName(path)!, $"{Path.GetFileName(path)}.{kind}-*"))
+            {
+                File.Delete(copy);
+            }
+        }
     }
 
     public void Dispose() => _connection.Dispose();
 
     private static bool IsDamage(SqliteException exception) =>
         exception.SqliteErrorCode is 11 /* SQLITE_CORRUPT */ or 26 /* SQLITE_NOTADB */;
+
+    /// <summary>A missing or empty file counts too, because SQLite starts a new database in it.</summary>
+    private static bool HasDatabaseHeader(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return true;
+        }
+
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var header = new byte[16];
+        var read = file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
+        return read == 0 || header.AsSpan().SequenceEqual("SQLite format 3\0"u8);
+    }
 
     // SQLite stores whole milliseconds, so compare what will be stored.
     private static bool IsLongEnough(DateTimeOffset start, DateTimeOffset end) =>

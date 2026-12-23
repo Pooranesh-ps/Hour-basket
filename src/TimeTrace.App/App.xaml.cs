@@ -26,7 +26,19 @@ public partial class App : Application
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         // The tracker creates or repairs the database, so it goes first.
-        await Session.StartAsync();
+        try
+        {
+            await Session.StartAsync();
+        }
+        catch (Exception exception)
+        {
+            // Without this the program would close without a word.
+            Program.Log.Error("The history could not be opened.", exception);
+            StartProblem.Show(Session.Paths, exception);
+            Session.Dispose();
+            Exit();
+            return;
+        }
 
         _window = new MainWindow();
         _window.Closed += (_, _) => Session.Dispose();

@@ -56,11 +56,21 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "TimeTrace"; Flags: uninsdeletevalue
 
 [Run]
+; An update must not leave tracking off until the next sign-in.
+Filename: "{app}\TimeTrace.Tracker.exe"; Flags: nowait; Check: WasTracking
 Filename: "{app}\TimeTrace.exe"; Description: "Open TimeTrace"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
   TrackerCommand = '--quit';
+
+var
+  TrackerWasRunning: Boolean;
+
+function WasTracking: Boolean;
+begin
+  Result := TrackerWasRunning;
+end;
 
 { Asks a running TimeTrace to save and close, so that its files can be replaced. }
 procedure CloseTimeTrace(Folder: String);
@@ -78,8 +88,16 @@ begin
   end;
 end;
 
+function IsTrackerRunning: Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'), '/c tasklist /fi "imagename eq TimeTrace.Tracker.exe" | find /i "TimeTrace.Tracker.exe"', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  TrackerWasRunning := FileExists(ExpandConstant('{app}\TimeTrace.Tracker.exe')) and IsTrackerRunning;
   CloseTimeTrace(ExpandConstant('{app}'));
   Result := '';
 end;

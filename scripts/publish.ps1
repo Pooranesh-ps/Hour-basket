@@ -29,6 +29,9 @@ Copy-Item "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.md" $Output
 
 if (-not (Test-Path "$Output\TimeTrace.pri")) { throw "The interface resources are missing." }
 
+$unsigned = Get-ChildItem $Output -Recurse -File -Include *.exe, *.dll | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne "Valid" }
+Write-Host "Not signed ($($unsigned.Count)): $($unsigned.Name -join ', ')"
+
 Get-ChildItem $Output -Recurse -File | Sort-Object Length -Descending | Select-Object -First 25 |
     ForEach-Object { Write-Host ("{0,8:N1} MB  {1}" -f ($_.Length / 1MB), $_.Name) }
 $size = (Get-ChildItem $Output -Recurse | Measure-Object Length -Sum).Sum / 1MB

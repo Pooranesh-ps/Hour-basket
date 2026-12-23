@@ -73,8 +73,10 @@ internal static class Migrations
         """,
     ];
 
-    public static void Apply(SqliteConnection connection)
+    /// <summary>Applies the missing steps. An existing database is copied first, next to the original.</summary>
+    public static void Apply(SqliteConnection connection, string path)
     {
+        BackUp(connection, path);
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -94,5 +96,24 @@ internal static class Migrations
         }
 
         transaction.Commit();
+    }
+
+    private static void BackUp(SqliteConnection connection, string path)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        var version = (long)command.ExecuteScalar()!;
+        var copy = $"{path}.before-upgrade-{version}";
+        if (version == 0 || version >= Steps.Length || File.Exists(copy))
+        {
+            return;
+        }
+
+        // Written under another name first, so that a half-written copy is never mistaken for a whole one.
+        File.Delete($"{copy}.tmp");
+        command.CommandText = "VACUUM INTO $copy";
+        command.Parameters.AddWithValue("$copy", $"{copy}.tmp");
+        command.ExecuteNonQuery();
+        File.Move($"{copy}.tmp", copy);
     }
 }

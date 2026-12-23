@@ -21,6 +21,7 @@ TimeTrace keeps everything on your computer. It has no account, no server, no an
 ## Where it is
 
 - `%LOCALAPPDATA%\TimeTrace\timetrace.db` is a normal SQLite database that you can open, copy or delete.
+- If a file is damaged, or before a new version changes its format, a copy is kept in the same folder. **Clear history** deletes those copies too.
 - `tracker.log` and `dashboard.log`, in the same folder, contain errors only.
 
 The database is not encrypted. Anyone who can sign in as you, or read your files, can read it.
@@ -30,7 +31,7 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 - **Pause** from the tray icon or Settings.
 - **Exclude** any app or website in Settings. New time in it is not recorded. Existing history stays until you clear it.
 - **Clear history** in Settings deletes all recorded sessions for good.
-- **Export** a day's sessions or a report to CSV.
+- **Export** everything, or a day, week or month, to CSV.
 - Uninstalling asks whether to delete your history too.
 
 ## Extension permissions
@@ -40,6 +41,6 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 | `tabs` | Read the active tab's address. Only its domain leaves the extension |
 | `nativeMessaging` | Talk to TimeTrace on this computer |
 | `alarms` | Reconnect if TimeTrace was closed |
-| `storage` | Remember the connection state for the popup |
+| `storage` | Remember whether you turned website tracking off in the extension |
 
 It asks for no access to page contents.

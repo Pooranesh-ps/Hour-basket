@@ -18,4 +18,9 @@ if (-not $compiler) { throw "Inno Setup 6 is not installed. Run: winget install 
 $version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 & $compiler /Qp "/DVersion=$version" "$root\installer\TimeTrace.iss"
 if ($LASTEXITCODE -ne 0) { throw "Building the installer failed." }
+
+# Lets people check that a download is complete and unchanged.
+Get-ChildItem "$root\dist\installer\*.exe" | ForEach-Object {
+    "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" | Set-Content "$($_.FullName).sha256" -Encoding ascii
+}
 Get-ChildItem "$root\dist\installer\*.exe" | ForEach-Object { Write-Host ("{0} ({1:N0} MB)" -f $_.FullName, ($_.Length / 1MB)) }

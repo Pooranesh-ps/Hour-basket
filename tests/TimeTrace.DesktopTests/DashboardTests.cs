@@ -6,6 +6,7 @@ using FlaUI.Core.Capturing;
 using FlaUI.Core.Definitions;
 using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
+using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
@@ -108,6 +109,27 @@ public sealed class DashboardTests : DashboardTest
         (await FindByIdAsync(window, "PrimaryButton")).AsButton().Invoke();
         await WaitForTextAsync(window, "Your history was cleared.");
         Assert.Empty(database.GetWebsites(Everything));
+    }
+
+    [Fact]
+    public async Task A_history_from_a_newer_version_is_explained_and_kept()
+    {
+        using (var connection = new SqliteConnection($"Data Source={_installation.Paths.DatabasePath};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 999";
+            command.ExecuteNonQuery();
+        }
+
+        var app = _installation.Start("TimeTrace.exe");
+        var message = await Desktop.WaitForWindowAsync(
+            _automation, w => w.Properties.ProcessId.Value == app.Id && w.ClassName == "#32770", "the message");
+        var text = string.Join(" ", message.FindAllDescendants(c => c.ByControlType(ControlType.Text)).Select(t => t.Name));
+        Assert.Contains("newer version", text, StringComparison.Ordinal);
+        Keyboard.Type(VirtualKeyShort.RETURN);
+        Assert.True(app.WaitForExit(10_000));
+        Assert.True(File.Exists(_installation.Paths.DatabasePath));
     }
 
     [Fact]

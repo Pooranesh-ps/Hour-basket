@@ -44,12 +44,12 @@ Start-Sleep 4
 Assert (Get-Tracker) "the installed tracker runs"
 Assert (Test-Path "$data\timetrace.db") "it created its database"
 
+$before = (Get-Tracker).Id
 Install
-Assert (-not (Get-Tracker)) "installing again closed the running tracker"
+Start-Sleep 3
+Assert ((Get-Tracker) -and (Get-Tracker).Id -ne $before) "installing again replaced the running tracker and started it again"
 Assert (Test-Path "$data\timetrace.db") "installing again kept the history"
 
-Start-Process "$folder\TimeTrace.Tracker.exe"
-Start-Sleep 3
 Start-Process "$folder\unins000.exe" "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
 # The uninstaller finishes from a temporary copy of itself.
 for ($i = 0; $i -lt 60 -and (Test-Path $folder); $i++) { Start-Sleep -Milliseconds 500 }

@@ -192,6 +192,59 @@ public sealed class UsageDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void The_log_of_a_damaged_database_is_kept_with_it()
+    {
+        File.WriteAllText(DatabasePath, new string('x', 5000));
+        File.WriteAllText(DatabasePath + "-wal", "newest changes");
+
+        var (database, copy) = UsageDatabase.OpenOrRecover(DatabasePath, Midnight);
+        database.Dispose();
+
+        Assert.Equal("newest changes", File.ReadAllText(copy + "-wal"));
+
+        using var again = new UsageDatabase(DatabasePath);
+        again.ClearHistory();
+        Assert.False(File.Exists(copy));
+        Assert.False(File.Exists(copy + "-wal"));
+    }
+
+    [Fact]
+    public void An_older_database_is_copied_before_it_is_upgraded()
+    {
+        // The tables of version 1.
+        using (var connection = new SqliteConnection($"Data Source={DatabasePath};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE applications (
+                    id INTEGER PRIMARY KEY, process_name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                    display_name TEXT NOT NULL, executable_path TEXT);
+                CREATE TABLE usage_sessions (
+                    id TEXT PRIMARY KEY, application_id INTEGER NOT NULL REFERENCES applications (id) ON DELETE CASCADE,
+                    start_utc_ms INTEGER NOT NULL, end_utc_ms INTEGER NOT NULL) WITHOUT ROWID;
+                CREATE INDEX ix_usage_sessions_end ON usage_sessions (end_utc_ms, start_utc_ms, application_id);
+                CREATE INDEX ix_usage_sessions_application ON usage_sessions (application_id);
+                INSERT INTO applications VALUES (1, 'brave', 'Brave', NULL);
+                PRAGMA user_version = 1;
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        using (var database = new UsageDatabase(DatabasePath))
+        {
+            Assert.Equal("Brave", Assert.Single(database.GetKnownApps()).DisplayName);
+        }
+
+        using var copy = new SqliteConnection($"Data Source={DatabasePath}.before-upgrade-1;Pooling=False");
+        copy.Open();
+        using var check = copy.CreateCommand();
+        check.CommandText = "SELECT user_version || ' ' || (SELECT display_name FROM applications) FROM pragma_user_version";
+        Assert.Equal("1 Brave", check.ExecuteScalar());
+        Assert.False(File.Exists($"{DatabasePath}.before-upgrade-1.tmp"));
+    }
+
+    [Fact]
     public void A_healthy_database_is_not_replaced()
     {
         UsageDatabase.OpenOrRecover(DatabasePath, Midnight).Database.Dispose();
