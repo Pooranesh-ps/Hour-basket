@@ -5,27 +5,35 @@
     xmlns:controls="using:HourBasket.App.Controls"
     xmlns:p="using:HourBasket.Presentation">
     <ScrollViewer Style="{StaticResource PageScrollerStyle}">
-        <StackPanel MaxWidth="1080" Margin="{StaticResource PageMargin}" Spacing="20">
-            <StackPanel Orientation="Horizontal" Spacing="14">
-                <controls:AppIcon x:Name="Icon" Width="32" Height="32" />
-                <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
-            </StackPanel>
-            <TextBlock x:Name="SummaryText" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
-            <Border Style="{StaticResource PanelStyle}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Last 30 days" />
-                    <controls:BarChart x:Name="Chart" Height="260" Margin="0,4,0,0" />
+        <!-- Keeps the page in the middle. With MaxWidth on the content, Windows moves a page with a timeline too far right. -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="10000*" MaxWidth="1160" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="1" Margin="{StaticResource PageMargin}" Spacing="20">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                    <controls:AppIcon x:Name="Icon" Width="32" Height="32" />
+                    <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
                 </StackPanel>
-            </Border>
-            <Border Style="{StaticResource PanelStyle}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                <TextBlock x:Name="SummaryText" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
+                <Border Style="{StaticResource PanelStyle}">
                     <StackPanel>
-                        <TextBlock x:Name="TrackTitle" />
-                        <TextBlock x:Name="TrackHelp" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Last 30 days" />
+                        <controls:BarChart x:Name="Chart" Height="260" Margin="0,4,0,0" />
                     </StackPanel>
-                    <ToggleSwitch x:Name="Track" Grid.Column="1" MinWidth="0" Toggled="OnTrackToggled" />
-                </Grid>
-            </Border>
-        </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PanelStyle}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                        <StackPanel>
+                            <TextBlock x:Name="TrackTitle" />
+                            <TextBlock x:Name="TrackHelp" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="Track" Grid.Column="1" MinWidth="0" Toggled="OnTrackToggled" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

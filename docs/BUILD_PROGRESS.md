@@ -40,6 +40,7 @@ The Store package passed all its checks. After an update that the test forced, W
 
 ## Bugs found and fixed
 
+- In a window wider than about 1,400 pixels, such as a maximized one, the Dashboard and Timeline sat too far right and lost their right edge.
 - An app that updates itself while it runs, such as Firefox, was recorded under the random name its old file gets.
 - The lists of apps showed empty boxes in place of the icons, since websites got their letters. Pictures for the Store showed it, no test did.
 - An update turned "Start with Windows" on again for someone who had turned it off in Settings.

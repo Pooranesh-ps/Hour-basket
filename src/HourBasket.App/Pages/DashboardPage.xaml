@@ -27,57 +27,65 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Grid x:Name="Layout" MaxWidth="1080" Margin="{StaticResource PageMargin}" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
-            <StackPanel x:Name="Total" Margin="0,0,0,8">
-                <TextBlock Style="{StaticResource PageTitleStyle}" Text="Today" />
-                <TextBlock x:Name="TotalText" Margin="-3,8,0,0" AutomationProperties.AutomationId="TotalToday" FontSize="60" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
-                <TextBlock x:Name="ComparisonText" Style="{StaticResource MutedStyle}" />
-            </StackPanel>
-            <Grid x:Name="Tops" Grid.Column="1" Margin="0,0,0,12" VerticalAlignment="Bottom" ColumnDefinitions="*,*" ColumnSpacing="24">
-                <StackPanel Spacing="4">
-                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used app" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <controls:AppIcon x:Name="TopAppIcon" />
-                        <TextBlock x:Name="TopAppText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    </Grid>
-                    <TextBlock x:Name="TopAppTime" Style="{StaticResource MutedStyle}" />
+        <!-- Keeps the page in the middle. With MaxWidth on the content, Windows moves a page with a timeline too far right. -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="10000*" MaxWidth="1160" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Grid x:Name="Layout" Grid.Column="1" Margin="{StaticResource PageMargin}" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+                <StackPanel x:Name="Total" Margin="0,0,0,8">
+                    <TextBlock Style="{StaticResource PageTitleStyle}" Text="Today" />
+                    <TextBlock x:Name="TotalText" Margin="-3,8,0,0" AutomationProperties.AutomationId="TotalToday" FontSize="60" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
+                    <TextBlock x:Name="ComparisonText" Style="{StaticResource MutedStyle}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="4">
-                    <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used website" />
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <controls:AppIcon x:Name="TopWebsiteIcon" />
-                        <TextBlock x:Name="TopWebsiteText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    </Grid>
-                    <TextBlock x:Name="TopWebsiteTime" Style="{StaticResource MutedStyle}" />
-                </StackPanel>
+                <Grid x:Name="Tops" Grid.Column="1" Margin="0,0,0,12" VerticalAlignment="Bottom" ColumnDefinitions="*,*" ColumnSpacing="24">
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used app" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <controls:AppIcon x:Name="TopAppIcon" />
+                            <TextBlock x:Name="TopAppText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </Grid>
+                        <TextBlock x:Name="TopAppTime" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used website" />
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <controls:AppIcon x:Name="TopWebsiteIcon" />
+                            <TextBlock x:Name="TopWebsiteText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        </Grid>
+                        <TextBlock x:Name="TopWebsiteTime" Style="{StaticResource MutedStyle}" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="By hour" />
+                        <controls:BarChart x:Name="Chart" Height="230" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="AppsPanel" Grid.Row="3" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Applications" />
+                        <controls:UsageList x:Name="Apps" EmptyMessage="Your apps appear here as you use them." />
+                    </StackPanel>
+                </Border>
+                <Border x:Name="WebsitesPanel" Grid.Row="3" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Websites" />
+                        <controls:UsageList x:Name="Websites" EmptyMessage="Add the browser extension to see which websites you use. You can find it in Settings." />
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="RecentPanel" Grid.Row="5" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Recent activity" />
+                        <controls:TimelineList x:Name="Recent" />
+                    </StackPanel>
+                </Border>
             </Grid>
-
-            <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="By hour" />
-                    <controls:BarChart x:Name="Chart" Height="230" Margin="0,4,0,0" />
-                </StackPanel>
-            </Border>
-
-            <Border x:Name="AppsPanel" Grid.Row="3" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Applications" />
-                    <controls:UsageList x:Name="Apps" EmptyMessage="Your apps appear here as you use them." />
-                </StackPanel>
-            </Border>
-            <Border x:Name="WebsitesPanel" Grid.Row="3" Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Websites" />
-                    <controls:UsageList x:Name="Websites" EmptyMessage="Add the browser extension to see which websites you use. You can find it in Settings." />
-                </StackPanel>
-            </Border>
-
-            <Border x:Name="RecentPanel" Grid.Row="5" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
-                <StackPanel>
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Recent activity" />
-                    <controls:TimelineList x:Name="Recent" />
-                </StackPanel>
-            </Border>
         </Grid>
     </ScrollViewer>
 </Page>
