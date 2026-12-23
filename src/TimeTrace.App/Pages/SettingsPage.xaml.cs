@@ -254,7 +254,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
     private async Task AddDomainAsync()
     {
-        var domain = Domains.Normalize(Domain.Text);
+        var domain = Domains.Normalize(DomainToExclude.Text);
         DomainError.Visibility = domain is null ? Visibility.Visible : Visibility.Collapsed;
         if (domain is null)
         {
@@ -263,7 +263,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
         else
         {
             await _session.ChangeRulesAsync(database => database.SetDomainExcluded(domain, true));
-            Domain.Text = "";
+            DomainToExclude.Text = "";
             await RefreshAsync();
         }
     }

@@ -89,7 +89,7 @@
             <Border Style="{StaticResource PanelStyle}">
                 <StackPanel Spacing="12">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <TextBox x:Name="Domain" AutomationProperties.Name="Website to exclude" KeyDown="OnDomainKeyDown" PlaceholderText="Website, such as example.com" />
+                        <TextBox x:Name="DomainToExclude" AutomationProperties.Name="Website to exclude" KeyDown="OnDomainKeyDown" PlaceholderText="Website, such as example.com" />
                         <Button Grid.Column="1" AutomationProperties.Name="Exclude website" Click="OnAddDomainClick" Content="Add" />
                     </Grid>
                     <TextBlock x:Name="DomainError" AutomationProperties.LiveSetting="Assertive" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="Enter a domain such as example.com, without https:// or a path." Visibility="Collapsed" />
