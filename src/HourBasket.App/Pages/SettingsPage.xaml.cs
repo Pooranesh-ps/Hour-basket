@@ -104,7 +104,9 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
         if (!limits.SequenceEqual(_limits))
         {
-            Limits.ItemsSource = _limits = limits;
+            // Windows only understands lists of a type that this project creates itself.
+            List<LimitRow> rows = [.. limits];
+            Limits.ItemsSource = _limits = rows;
         }
 
         var appsToLimit = choices.Where(app => !limits.Any(limit => limit.Limit.ProcessName == app.ProcessName)).ToList();

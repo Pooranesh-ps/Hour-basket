@@ -177,6 +177,13 @@ public sealed class TrackingTests : DesktopTest
         }
 
         Console.WriteLine($"Measured a notification after {clock.Elapsed.TotalSeconds:0} s: {notification?.Name ?? "none"}");
+        if (notification is null)
+        {
+            _ = SHQueryUserNotificationState(out var state);
+            using var database = _installation.OpenDatabase();
+            Console.WriteLine($"Measured state {state}, used {database.GetUsed(Assert.Single(database.GetDailyLimits()), Everything)}. Open: {string.Join(" | ", _automation.GetDesktop().FindAllChildren().Select(w => $"{w.Properties.Name.ValueOrDefault} ({w.Properties.ClassName.ValueOrDefault})"))}");
+        }
+
         Assert.NotNull(notification);
         Assert.False(window.IsOffscreen);
     }
@@ -195,6 +202,9 @@ public sealed class TrackingTests : DesktopTest
         Assert.True(active.CpuPercent < 1, active.ToString());
         Assert.True(active.PrivateMegabytes < 100, active.ToString());
     }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
 
     private static void AssertClose(TimeSpan expected, TimeSpan actual) =>
         Assert.True((expected - actual).Duration() <= Tolerance, $"Expected {expected} but measured {actual}.");

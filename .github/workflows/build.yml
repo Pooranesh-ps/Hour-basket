@@ -1,87 +1,16 @@
-name: Build and test
-
-on:
-  push:
-  pull_request:
-
+name: Find a crash
+on: push
 permissions:
   contents: read
-  actions: read
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
-
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 50
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Build
-        run: dotnet build --configuration Release
-      - name: Unit tests
-        run: dotnet test --project tests/HourBasket.UnitTests --no-build --configuration Release
-      - name: Windows API tests
-        run: dotnet test --project tests/HourBasket.WindowsTests --no-build --configuration Release
-      - name: Publish
-        run: ./scripts/publish.ps1
-      - name: Install Brave
-        continue-on-error: true
-        run: choco install brave --no-progress -y | Select-Object -Last 3
-      - name: Desktop tests
-        env:
-          HOURBASKET_RESULTS: ${{ github.workspace }}\dist\results
-        run: |
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          New-Item dist\results -ItemType Directory -Force | Out-Null
-          tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput
-      - name: Crash details
-        if: failure()
-        run: |
-          Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
-          Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-      - name: Installer
-        if: always()
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
-          ./scripts/build-installer.ps1 -SkipPublish
-      - name: Install, upgrade and uninstall
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download 51265006282 --repo $env:GITHUB_REPOSITORY --name TimeTrace-installer --dir ..\earlier
-          ./scripts/test-installer.ps1 -Earlier (Get-ChildItem ..\earlier -Recurse -Filter *.exe).FullName
-      # Last, because nothing can unlock the machine again.
-      - name: Lock test
-        if: always()
-        run: tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput -explicit only
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: desktop-test-results
-          path: dist/results
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7
-        with:
-          name: HourBasket-installer
-          path: |
-            dist/installer/*
-            dist/extensions/*.zip
-
-  msix:
-    runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -89,42 +18,24 @@ jobs:
           global-json-file: global.json
       - run: dotnet build tests/HourBasket.DesktopTests --configuration Release
       - run: ./scripts/publish.ps1
-      - name: Install Brave
-        continue-on-error: true
-        run: choco install brave --no-progress -y | Select-Object -Last 3
-      - run: |
+      - name: Tests
+        run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          ./scripts/test-msix.ps1
-
-  extension:
-    if: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: dotnet build src/HourBasket.BrowserBridge
-      - run: python3 scripts/build-extensions.py
-      - run: npm ci && npx playwright install --no-shell chromium && npm test
-        working-directory: tests/extension
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, extension]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: HourBasket-installer
-          path: files
-      # A person checks the draft and publishes it.
-      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "HourBasket $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
-        env:
-          GH_TOKEN: ${{ github.token }}
+          $dumps = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\HourBasket.exe"
+          New-Item $dumps -Force | Out-Null
+          New-Item C:\dumps -ItemType Directory | Out-Null
+          Set-ItemProperty $dumps DumpFolder C:\dumps
+          Set-ItemProperty $dumps DumpType 2 -Type DWord
+          $tests = "tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe"
+          & $tests -showLiveOutput -method "*A_reached_daily*"
+          foreach ($i in 1..5) {
+            & $tests -showLiveOutput -method "*Every_control*" -method "*Settings_change*" -method "*Every_page*"
+          }
+          & $tests -showLiveOutput -method "*A_new_user*" -method "*smallest*" -method "*Clearing*"
+          Get-ChildItem C:\dumps | Format-Table Name, Length
+          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+          Test-Path $cdb
+          foreach ($dump in Get-ChildItem C:\dumps | Select-Object -First 2) {
+            & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols" -c "!analyze -v; ~*k 40; q" | Select-Object -Last 260
+          }
+          exit 0

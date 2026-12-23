@@ -67,7 +67,7 @@ public abstract class DashboardTest : DesktopTest
             _automation,
             w =>
             {
-                Assert.False(app.HasExited, "The dashboard closed by itself.");
+                Assert.False(app.HasExited, $"The dashboard closed by itself{(app.HasExited ? $" with code {app.ExitCode:X8}" : "")}.");
                 return w.Properties.ProcessId.Value == app.Id && w.Name == "HourBasket";
             },
             "the dashboard");
