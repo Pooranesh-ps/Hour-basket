@@ -31,7 +31,8 @@ LicenseFile=..\LICENSE
 CloseApplications=no
 
 [Tasks]
-Name: startup; Description: "Start tracking when I sign in to Windows"
+; Offered once. An update must not turn it on again for someone who turned it off in Settings.
+Name: startup; Description: "Start tracking when I sign in to Windows"; Check: IsNewInstallation
 Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 
 [InstallDelete]
@@ -75,6 +76,11 @@ const
 var
   TrackerWasRunning: Boolean;
   EarlierStartedAtSignIn: Boolean;
+
+function IsNewInstallation: Boolean;
+begin
+  Result := not RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C0B0F0E-5D0B-4C51-9D2B-6D6E4E2F7A31}_is1');
+end;
 
 function WasTracking: Boolean;
 begin

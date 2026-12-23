@@ -30,7 +30,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 | Counting apps, idle time, video, lock and pause | Tested on Windows with real windows and a stopwatch |
 | Websites in Chrome, Edge, Brave and Firefox, never counted twice | Tested on Windows with the real browsers |
 | Every page in light and dark, keyboard access, Microsoft's automatic accessibility checks | Tested on Windows |
-| Daily limits | Rules unit tested, settings tested on Windows. The reminder is under "Not verified" |
+| Daily limits | Rules unit tested. Settings and the reminder on the screen tested on Windows Server 2025 |
 | Installer: install, update, uninstall, and updating from TimeTrace | Tested on Windows Server 2025 and Windows 11 |
 | Store package: install, browsers, tray, update, uninstall | Tested on Windows Server 2025 |
 | Low memory and processor use | Measured side by side with the earlier version |
@@ -38,7 +38,6 @@ The app is ready for its first user, not for the public. Three things stand betw
 ## Not verified
 
 - A normal day on a personal Windows 10 or Windows 11 computer. No test ran on Windows 10 at all.
-- The reminder for a daily limit on the screen. The test machines showed no notification of this kind, not even from another program.
 - Sleep, sign-out, and starting at a real sign-in.
 - Listening with Narrator, contrast themes, larger text, and moving between screens with different scaling.
 - Battery use, and more than 45 minutes of tracking without a break.

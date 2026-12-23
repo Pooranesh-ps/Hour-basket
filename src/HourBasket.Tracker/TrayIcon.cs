@@ -61,6 +61,14 @@ internal sealed unsafe class TrayIcon : IDisposable
         Copy(text, data.Info, 256);
         data.InfoFlags = NativeMethods.InfoUserIcon | NativeMethods.InfoNoSound;
         data.BalloonIcon = _icon;
+        if (NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data))
+        {
+            return true;
+        }
+
+        // Windows refuses an icon of a size that it doesn't expect. The text matters more.
+        data.InfoFlags = NativeMethods.InfoNoSound;
+        data.BalloonIcon = 0;
         return NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data);
     }
 

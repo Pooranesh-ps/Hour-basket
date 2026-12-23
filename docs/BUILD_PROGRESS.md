@@ -23,7 +23,7 @@ Updated 24 December 2026.
 | Settings, exclusions, clear history | Yes | Yes | Yes | Yes | No |
 | CSV export | Yes | Yes | Yes | Yes, through the save dialog, including "Export all data" | No |
 | Start at sign-in | Yes | Yes | No | Yes, except for signing in: the setting works and its command starts the tracker | No |
-| Daily limits and their reminder | Yes | Yes | Yes | Settings yes. The reminder itself has not been seen: the test machines show no notification of this kind from any program tried | No |
+| Daily limits and their reminder | Yes | Yes | Yes | Yes, settings and the reminder on the screen | No |
 | Installer: install, update, uninstall | Yes | Yes | | Yes, silently, and on Windows 11 | No |
 | Updating from TimeTrace | Yes | Yes | Yes | Yes, and on Windows 11 | No |
 | Store package | Yes | Yes | | Yes, with a certificate made for the test | No |
@@ -32,7 +32,7 @@ Updated 24 December 2026.
 
 ## Test results
 
-Last full run: 137 unit tests, 4 Windows API tests, 34 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped because the test machines show no such notification.
+Last full run: 137 unit tests, 4 Windows API tests, 34 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped, because Windows hides notifications during the first hour of a new account. In a separate trial with the clock moved, a picture of the screen showed the reminder.
 
 On Windows 11, 30 of 33 desktop tests passed in the last run there. One failure was the dashboard not opening, which is fixed since. The other two were in Firefox: it closed itself once at its start, and a test video did not pause. The run was not repeated after the fixes.
 
@@ -40,6 +40,7 @@ The Store package passed all its checks. After an update that the test forced, W
 
 ## Bugs found and fixed
 
+- An update turned "Start with Windows" on again for someone who had turned it off in Settings.
 - The dashboard sometimes did not open. The Windows App SDK's check for an open window failed with 0x8000FFFF when another copy started or closed at the same moment. HourBasket now has its own small check.
 - Opened again right after closing it, the dashboard could end up with no window at all.
 - A day with many sessions made the Timeline page crash.

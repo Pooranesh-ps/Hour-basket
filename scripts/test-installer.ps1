@@ -52,10 +52,12 @@ Assert (Get-Tracker) "the installed tracker runs"
 Assert (Test-Path "$data\hourbasket.db") "it created its database"
 
 $before = (Get-Tracker).Id
+Remove-ItemProperty $run HourBasket # As Settings does.
 Install
 Start-Sleep 3
 Assert ((Get-Tracker) -and (Get-Tracker).Id -ne $before) "installing again replaced the running tracker and started it again"
 Assert (Test-Path "$data\hourbasket.db") "installing again kept the history"
+Assert (-not (Get-ItemProperty $run).HourBasket) "installing again did not turn on starting at sign-in"
 
 Start-Process "$folder\unins000.exe" "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
 # The uninstaller finishes from a temporary copy of itself.
