@@ -39,6 +39,25 @@ after(async () => {
   await stopAll();
 });
 
+test("asks first, and reports no website before it is allowed", async () => {
+  const welcome = await waitFor(() => context.pages().find((page) => page.url().endsWith("/welcome.html")), "the question");
+  if (process.env.SCREENSHOTS) await welcome.screenshot({ path: path.join(process.env.SCREENSHOTS, "extension-welcome.png") });
+  await first.goto(url("before.example"));
+  await first.bringToFront();
+  await waitFor(() => state.messages.length > 0, "the connection");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.doesNotMatch(JSON.stringify(state.messages), /before/);
+
+  await welcome.getByRole("button", { name: "Don't track websites" }).click();
+  await welcome.getByText("Website tracking is off.").waitFor();
+  assert.doesNotMatch(JSON.stringify(state.messages), /before/);
+
+  await welcome.getByRole("button", { name: "Allow website tracking" }).click();
+  await welcome.getByText("Website tracking is on.").waitFor();
+  await welcome.close();
+  await waitForDomain("before.example");
+});
+
 test("reports the domain without the rest of the address", async () => {
   await first.goto(url("www.first.example", "/secret/path?token=abc"));
   await waitForDomain("first.example");

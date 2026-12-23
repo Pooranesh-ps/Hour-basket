@@ -24,11 +24,12 @@ Without the extension, a browser counts as one app. The extension adds the websi
 1. In TimeTrace, open **Settings** and choose **Open extension folder**.
 2. In the browser, open `chrome://extensions`, `edge://extensions` or `brave://extensions`.
 3. Turn on **Developer mode**, choose **Load unpacked** and pick the `chromium` folder.
-4. Select the TimeTrace icon in the browser. It should say that it is connected.
+4. The extension opens a page that explains what it records. Choose **Allow website tracking**. Until then it reports nothing.
+5. Select the TimeTrace icon in the browser. It should say "Tracking websites".
 
 **Firefox**
 
-Firefox only keeps signed extensions. To try it until Firefox restarts, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` in the `firefox` folder.
+Firefox only keeps signed extensions. To try it until Firefox restarts, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json` in the `firefox` folder. Then choose **Allow website tracking** on the page it opens.
 
 ## Update
 

@@ -7,7 +7,7 @@ TimeTrace keeps everything on your computer. It has no account, no server, no an
 | Recorded | Example |
 | --- | --- |
 | App name and program path | `Visual Studio Code`, `C:\...\Code.exe` |
-| Website domain, if you add the extension | `github.com` |
+| Website domain, if you add the extension and allow it there | `github.com` |
 | When each one was in front, and when you were away | 10:02 to 10:31 |
 | Your settings and exclusions | Idle after 1 minute |
 
@@ -28,6 +28,7 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 
 ## Your control
 
+- **Websites** are only recorded after you allow it on the page the extension opens. The TimeTrace button in the browser turns it off again.
 - **Pause** from the tray icon or Settings.
 - **Exclude** any app or website in Settings. New time in it is not recorded. Existing history stays until you clear it.
 - **Clear history** in Settings deletes all recorded sessions for good.
@@ -41,6 +42,6 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 | `tabs` | Read the active tab's address. Only its domain leaves the extension |
 | `nativeMessaging` | Talk to TimeTrace on this computer |
 | `alarms` | Reconnect if TimeTrace was closed |
-| `storage` | Remember whether you turned website tracking off in the extension |
+| `storage` | Remember whether you allowed website tracking in the extension |
 
 It asks for no access to page contents.

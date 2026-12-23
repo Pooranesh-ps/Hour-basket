@@ -37,6 +37,8 @@ Name: desktopicon; Description: "Create a desktop shortcut"; Flags: unchecked
 [InstallDelete]
 ; Files of an older version that this one no longer has.
 Type: filesandordirs; Name: "{app}\extensions"
+Type: files; Name: "{app}\*.dll"
+Type: files; Name: "{app}\*.json"
 
 [Files]
 Source: "..\dist\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

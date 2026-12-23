@@ -48,7 +48,7 @@ internal sealed unsafe class TrayIcon : IDisposable
     {
         switch ((uint)lParam & 0xFFFF)
         {
-            case NativeMethods.WmLeftButtonDoubleClick:
+            case NativeMethods.WmLeftButtonUp:
                 OpenRequested?.Invoke();
                 break;
             case NativeMethods.WmRightButtonUp or NativeMethods.WmContextMenu:

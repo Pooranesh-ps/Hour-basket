@@ -4,7 +4,11 @@
   "version": "0.1.0",
   "description": "Tells the TimeTrace app on this computer which website is open, so it can show where your browser time goes.",
   "browser_specific_settings": {
-    "gecko": { "id": "timetrace@timetrace.local", "strict_min_version": "115.0" }
+    "gecko": {
+      "id": "timetrace@timetrace.local",
+      "strict_min_version": "115.0",
+      "data_collection_permissions": { "required": ["browsingActivity"] }
+    }
   },
   "permissions": ["alarms", "nativeMessaging", "storage", "tabs"],
   "background": { "scripts": ["background.js"], "persistent": true },

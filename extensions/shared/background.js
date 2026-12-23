@@ -26,8 +26,9 @@ function getDomain(tab) {
 
 // The domain in the focused window, or null when this browser profile has no focused window.
 async function getActiveDomain() {
-  const { isStopped } = await api.storage.local.get({ isStopped: false });
-  if (isStopped) return null;
+  // Nothing about websites is reported until the person has allowed it.
+  const { isAllowed } = await api.storage.local.get({ isAllowed: false });
+  if (!isAllowed) return null;
 
   const windows = await api.windows.getAll({ populate: false });
   const focused = windows.find((window) => window.focused);
@@ -109,7 +110,7 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     if (port) port.postMessage({ type: "status" });
     else connect();
     reply(status);
-  } else if (message.type === "stopped-changed") {
+  } else if (message.type === "choice-changed") {
     report();
   }
 });
@@ -118,5 +119,9 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
 api.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
 api.alarms.onAlarm.addListener(connect);
 api.runtime.onStartup.addListener(connect);
-api.runtime.onInstalled.addListener(connect);
+api.runtime.onInstalled.addListener(async () => {
+  connect();
+  const { isAllowed } = await api.storage.local.get({ isAllowed: null });
+  if (isAllowed === null) await api.tabs.create({ url: api.runtime.getURL("welcome.html") });
+});
 connect();

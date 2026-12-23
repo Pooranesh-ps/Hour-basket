@@ -321,11 +321,17 @@ public sealed class DashboardTests : DashboardTest
         await FindAsync(window, "By hour");
         window.Close();
 
+        await ChooseInTrayAsync(command: null);
+        window = await Desktop.WaitForWindowAsync(_automation, w => w.Name == "TimeTrace", "the dashboard after one click");
+        await FindAsync(window, "By hour");
+        window.Close();
+
         await ChooseInTrayAsync("Quit and stop tracking");
         Assert.True(tracker.WaitForExit(10_000));
     }
 
-    private async Task ChooseInTrayAsync(string command)
+    /// <param name="command">The menu item, or null to click the icon itself.</param>
+    private async Task ChooseInTrayAsync(string? command)
     {
         try
         {
@@ -356,6 +362,12 @@ public sealed class DashboardTests : DashboardTest
             var icon = await Installation.WaitForAsync(() => Task.FromResult(FindTrayIcons() is [var first, ..] ? first : null), "the tray icon");
             Console.WriteLine($"Measured {FindTrayIcons().Count} tray icon(s), first \"{icon.Name}\" at {icon.BoundingRectangle}");
             await DismissNotificationsAsync();
+            if (command is null)
+            {
+                icon.Click();
+                break;
+            }
+
             icon.RightClick();
             try
             {

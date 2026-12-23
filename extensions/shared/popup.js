@@ -4,8 +4,10 @@ const dot = document.querySelector("#dot");
 const text = document.querySelector("#status-text");
 const help = document.querySelector("#help");
 const track = document.querySelector("#track");
+const choose = document.querySelector("#choose");
 
 let status = null;
+let hasChosen = false;
 
 function describe() {
   if (!status || status.connection === "connecting") return ["", "Connecting…", ""];
@@ -16,6 +18,7 @@ function describe() {
     return ["bad", "TimeTrace is not running", "Open TimeTrace to start tracking again."];
   }
   if (status.isPaused) return ["", "Tracking is paused", "Resume it in the TimeTrace app."];
+  if (!hasChosen) return ["", "Not tracking websites yet", "Choose whether TimeTrace may record them."];
   if (!track.checked) return ["", "Website tracking is off here", "Browser time is still counted."];
   return ["good", "Tracking websites", ""];
 }
@@ -26,6 +29,8 @@ function render() {
   text.textContent = message;
   help.textContent = detail;
   help.hidden = !detail;
+  choose.hidden = hasChosen;
+  track.parentElement.hidden = !hasChosen;
 }
 
 api.runtime.onMessage.addListener((message) => {
@@ -36,14 +41,20 @@ api.runtime.onMessage.addListener((message) => {
 });
 
 track.addEventListener("change", async () => {
-  await api.storage.local.set({ isStopped: !track.checked });
-  api.runtime.sendMessage({ type: "stopped-changed" });
+  await api.storage.local.set({ isAllowed: track.checked });
+  api.runtime.sendMessage({ type: "choice-changed" });
   render();
 });
 
+choose.addEventListener("click", async () => {
+  await api.tabs.create({ url: api.runtime.getURL("welcome.html") });
+  window.close();
+});
+
 async function start() {
-  const { isStopped } = await api.storage.local.get({ isStopped: false });
-  track.checked = !isStopped;
+  const { isAllowed } = await api.storage.local.get({ isAllowed: null });
+  hasChosen = isAllowed !== null;
+  track.checked = Boolean(isAllowed);
   status = await api.runtime.sendMessage({ type: "get-status" });
   render();
 }

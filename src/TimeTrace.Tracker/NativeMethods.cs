@@ -9,7 +9,7 @@ internal static unsafe partial class NativeMethods
     public const uint WmContextMenu = 0x007B;
     public const uint WmNull = 0x0000;
     public const uint WmTimer = 0x0113;
-    public const uint WmLeftButtonDoubleClick = 0x0203;
+    public const uint WmLeftButtonUp = 0x0202;
     public const uint WmRightButtonUp = 0x0205;
     public const uint WmPowerBroadcast = 0x0218;
     public const uint WmSessionChange = 0x02B1;

@@ -56,6 +56,24 @@ after(async () => {
   await stopAll();
 });
 
+test("asks first, and reports no website before it is allowed", options, async () => {
+  const [firstTab, welcome] = await waitFor(async () => {
+    const handles = await run("GET", "/window/handles");
+    return handles.length === 2 && handles;
+  }, "the question");
+  await open(url("before.example"));
+  await waitFor(() => state.messages.length > 0, "the connection");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.doesNotMatch(JSON.stringify(state.messages), /before/);
+
+  await run("POST", "/window", { handle: welcome });
+  const button = await run("POST", "/element", { using: "css selector", value: "#allow" });
+  await run("POST", `/element/${Object.values(button)[0]}/click`);
+  await run("DELETE", "/window");
+  await run("POST", "/window", { handle: firstTab });
+  await waitForDomain("before.example");
+});
+
 test("reports the domain without the rest of the address", options, async () => {
   await open(url("www.first.example", "/secret/path?token=abc"));
   await waitForDomain("first.example");

@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using Microsoft.Win32;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
@@ -136,6 +137,7 @@ public sealed class BrowserTests : DesktopTest
             async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
             "the extension to connect");
         Assert.Equal([process], status.ConnectedBrowsers);
+        await AllowTrackingAsync(window);
 
         var clock = Stopwatch.StartNew();
         await Desktop.UseAsync(TimeSpan.FromSeconds(5));
@@ -172,6 +174,19 @@ public sealed class BrowserTests : DesktopTest
             websites.Single(w => w.Domain == domain).Duration.TotalSeconds, actual.TotalSeconds - 1.5, actual.TotalSeconds + 1.5);
         Assert.True(totals.Websites <= browser);
         Assert.Equal(totals.Active, apps.Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
+    }
+
+    /// <summary>Answers the extension's question in the tab it opened, and closes that tab.</summary>
+    private static async Task AllowTrackingAsync(Window window)
+    {
+        var allow = await Installation.WaitForAsync(
+            () => Task.FromResult(window.FindFirstDescendant(c => c.ByName("Allow website tracking"))), "the extension's question");
+        allow.AsButton().Invoke();
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.FindFirstDescendant(c => c.ByName("Website tracking is on. You can close this tab."))), "the answer");
+        Keyboard.TypeSimultaneously(VirtualKeyShort.CONTROL, VirtualKeyShort.KEY_W);
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Name.Contains("first.example", StringComparison.Ordinal) ? window : null), "the first page");
     }
 
     /// <summary>A profile that skips Firefox's welcome, which would cover the page.</summary>
