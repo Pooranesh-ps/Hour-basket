@@ -33,7 +33,7 @@ public sealed partial class ReportsPage : Page, IRefreshable
         AverageText.Text = Display.Duration(report.DailyAverage);
         Average.Visibility = kind == PeriodKind.Day ? Visibility.Collapsed : Visibility.Visible;
         IdleText.Text = Display.Duration(report.Totals.Idle);
-        Chart.Bars = report.Bars;
+        Chart.Show(report.Bars, kind == PeriodKind.Day || report.Totals.Active == TimeSpan.Zero ? null : report.DailyAverage);
         Apps.Show(report.Apps);
         Websites.Show(report.Websites);
         UnknownText.Text = report.UnknownWebsite < TimeSpan.FromMinutes(1)

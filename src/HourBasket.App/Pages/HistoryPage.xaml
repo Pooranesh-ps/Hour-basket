@@ -14,7 +14,7 @@
             <Border Style="{StaticResource PanelStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Last 30 days" />
-                    <controls:BarChart x:Name="Chart" Height="220" Margin="0,8,0,0" />
+                    <controls:BarChart x:Name="Chart" Height="260" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource PanelStyle}">

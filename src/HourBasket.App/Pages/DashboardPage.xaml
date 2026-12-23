@@ -55,7 +55,7 @@
             <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="By hour" />
-                    <controls:BarChart x:Name="Chart" Height="190" Margin="0,8,0,0" />
+                    <controls:BarChart x:Name="Chart" Height="230" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
 

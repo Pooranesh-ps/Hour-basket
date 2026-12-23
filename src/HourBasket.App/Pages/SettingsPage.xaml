@@ -131,10 +131,16 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Click="OnOpenDataFolderClick" Content="Open data folder" />
                         <Button Click="OnExportClick" Content="Export all data" />
-                        <Button x:Name="ClearHistory" Click="OnClearHistoryClick" Content="Clear history" />
                     </StackPanel>
                     <TextBlock x:Name="DataResult" AutomationProperties.LiveSetting="Polite" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
                 </StackPanel>
+            </Border>
+            <!-- Apart from the others, so that it is not chosen by mistake. -->
+            <Border Style="{StaticResource PanelStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                    <TextBlock VerticalAlignment="Center" Text="Delete everything that was recorded" TextWrapping="Wrap" />
+                    <Button x:Name="ClearHistory" Grid.Column="1" Click="OnClearHistoryClick" Content="Clear history" />
+                </Grid>
             </Border>
             <TextBlock x:Name="VersionText" Margin="0,8,0,0" Style="{StaticResource MutedCaptionStyle}" />
         </StackPanel>

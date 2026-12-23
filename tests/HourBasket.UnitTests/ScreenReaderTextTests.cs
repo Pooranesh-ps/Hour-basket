@@ -20,6 +20,11 @@ public sealed class ScreenReaderTextTests
         Assert.Equal("Bar chart. Most time: Wednesday, 1h 35m.", ChartText.Summarize(bars));
         Assert.Equal("Monday 20m, Wednesday 1h 35m", ChartText.List(bars));
         Assert.Equal("Bar chart. Nothing recorded.", ChartText.Summarize([bars[1]]));
+        Assert.Equal("Most time: Wednesday, 1h 35m.", ChartText.Describe(bars, null));
+        Assert.Equal(
+            "Most time: Wednesday, 1h 35m. The dashed line is the daily average, 38m.",
+            ChartText.Describe(bars, TimeSpan.FromMinutes(38)));
+        Assert.Equal("", ChartText.Describe([bars[1]], null));
     }
 
     [Fact]

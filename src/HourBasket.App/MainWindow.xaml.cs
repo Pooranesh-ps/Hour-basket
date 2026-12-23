@@ -54,7 +54,7 @@ public sealed partial class MainWindow : Window
         {
             if (await Welcome.ShowOnceAsync(_session, Root))
             {
-                Navigation.SelectedItem = Navigation.SettingsItem;
+                OpenSettings();
             }
         };
 
@@ -87,6 +87,8 @@ public sealed partial class MainWindow : Window
             _ => TitleBarTheme.UseDefaultAppMode,
         };
     }
+
+    public void OpenSettings() => Navigation.SelectedItem = Navigation.SettingsItem;
 
     public void OpenHistory(HistoryTarget target) => ContentFrame.Navigate(typeof(HistoryPage), target);
 

@@ -29,7 +29,7 @@ internal static class Desktop
             }
         }
 
-        Assert.Fail($"\"{window.Name}\" did not come to the front.");
+        Assert.Fail($"\"{window.Name}\" did not come to the front. \"{GetTitle(GetForegroundWindow())}\" is there.");
     }
 
     /// <summary>Stays in the current window, moving the mouse now and then.</summary>

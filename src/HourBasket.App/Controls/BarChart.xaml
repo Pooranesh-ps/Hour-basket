@@ -2,10 +2,13 @@
     x:Class="HourBasket.App.Controls.BarChart"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="*,24" ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <Grid x:Name="Lines" />
-        <Grid x:Name="Axis" Grid.Column="1" MinWidth="28" />
-        <Grid x:Name="Plot" SizeChanged="OnPlotSizeChanged" />
-        <Grid x:Name="Labels" Grid.Row="1" />
+    <Grid RowDefinitions="Auto,*,24" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <!-- Screen readers get the same from the name of the chart. -->
+        <TextBlock x:Name="Description" Grid.ColumnSpan="2" Margin="0,0,0,20" AutomationProperties.AccessibilityView="Raw" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
+        <Grid x:Name="Lines" Grid.Row="1" />
+        <Grid x:Name="Axis" Grid.Row="1" Grid.Column="1" MinWidth="28" />
+        <Grid x:Name="Plot" Grid.Row="1" SizeChanged="OnPlotSizeChanged" />
+        <Line x:Name="AverageLine" Grid.Row="1" IsHitTestVisible="False" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeDashArray="4,3" StrokeThickness="1" Visibility="Collapsed" />
+        <Grid x:Name="Labels" Grid.Row="2" />
     </Grid>
 </UserControl>

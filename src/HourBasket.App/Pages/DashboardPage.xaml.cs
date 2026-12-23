@@ -26,7 +26,7 @@ public sealed partial class DashboardPage : Page, IRefreshable
         TopWebsiteText.Text = data.TopWebsite?.Domain ?? "None yet";
         TopWebsiteTime.Text = data.TopWebsite is { } website ? Display.Duration(website.Duration) : "";
 
-        Chart.Bars = data.Hours;
+        Chart.Show(data.Hours);
         Apps.Show(data.Apps);
         Websites.Show(data.Websites);
         Recent.Show(data.Recent);

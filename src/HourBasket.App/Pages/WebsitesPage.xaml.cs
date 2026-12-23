@@ -41,10 +41,11 @@ public sealed partial class WebsitesPage : Page, IRefreshable
 
         _rows.UpdateTo(rows);
         ShowBrowsers(browsers, browser);
-        EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Empty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = browsers.Count == 0
-            ? "No websites recorded yet. Add the browser extension to see which websites you use. You can find it in Settings."
+            ? "No websites recorded yet. Add the browser extension to see which websites you use."
             : "No websites match.";
+        SetUp.Visibility = browsers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     protected override async void OnNavigatedTo(NavigationEventArgs e) => await RefreshAsync();
@@ -83,6 +84,8 @@ public sealed partial class WebsitesPage : Page, IRefreshable
             await RefreshAsync();
         }
     }
+
+    private void OnSetUpClick(object sender, RoutedEventArgs e) => App.Current.Window.OpenSettings();
 
     private void OnItemClick(object sender, ItemClickEventArgs e)
     {

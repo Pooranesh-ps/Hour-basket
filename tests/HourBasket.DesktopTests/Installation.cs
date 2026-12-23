@@ -96,7 +96,11 @@ internal sealed class Installation : IDisposable
 
         foreach (var process in _processes)
         {
-            if (!process.HasExited)
+            if (process.HasExited)
+            {
+                Console.WriteLine($"Process {process.Id} had closed with code {process.ExitCode:X}.");
+            }
+            else
             {
                 process.Kill(entireProcessTree: true);
                 process.WaitForExit(10_000);

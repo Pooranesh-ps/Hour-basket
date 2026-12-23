@@ -33,7 +33,7 @@ public sealed partial class HistoryPage : Page, IRefreshable
             ? "Not used in the last 30 days."
             : $"{Display.Duration(history.Total)} on {history.DaysUsed} of the last 30 days. "
                 + $"That is {Display.Duration(history.DailyAverage)} a day on average.";
-        Chart.Bars = history.Days;
+        Chart.Show(history.Days, history.DaysUsed == 0 ? null : history.DailyAverage);
         _isLoading = true;
         Track.IsOn = isTracked;
         _isLoading = false;

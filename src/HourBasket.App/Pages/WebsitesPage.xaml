@@ -21,7 +21,10 @@
             <TextBlock Grid.Column="3" Style="{StaticResource ColumnHeaderStyle}" Text="This week" />
             <TextBlock Grid.Column="4" Style="{StaticResource ColumnHeaderStyle}" Text="This month" />
         </Grid>
-        <TextBlock x:Name="EmptyText" Grid.Row="3" Margin="12,24" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+        <StackPanel x:Name="Empty" Grid.Row="3" Margin="12,24" Spacing="12" Visibility="Collapsed">
+            <TextBlock x:Name="EmptyText" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
+            <Button x:Name="SetUp" Click="OnSetUpClick" Content="Set up websites" />
+        </StackPanel>
         <ListView x:Name="List" Grid.Row="3" IsItemClickEnabled="True" ItemClick="OnItemClick" ItemContainerStyle="{StaticResource WideListItemStyle}" SelectionMode="None">
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="p:WebsiteRow">

@@ -67,7 +67,7 @@
             <Border Grid.Row="3" Grid.ColumnSpan="2" Style="{StaticResource PanelStyle}">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitleStyle}" Text="Active time" />
-                    <controls:BarChart x:Name="Chart" Height="220" Margin="0,8,0,0" />
+                    <controls:BarChart x:Name="Chart" Height="260" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border x:Name="AppsPanel" Grid.Row="4" VerticalAlignment="Top" Style="{StaticResource PanelStyle}">

@@ -8,31 +8,26 @@ namespace HourBasket.App.Controls;
 /// <summary>A bar chart of durations. It draws only when its data or size changes.</summary>
 public sealed partial class BarChart : UserControl
 {
-    public static readonly DependencyProperty BarsProperty = DependencyProperty.Register(
-        nameof(Bars), typeof(object), typeof(BarChart), new PropertyMetadata(null, OnBarsChanged));
-
     private readonly List<(Border Bar, TimeSpan Value)> _bars = [];
+    private IReadOnlyList<ChartBar> _shown = [];
     private TimeSpan _maximum;
+    private TimeSpan? _average;
 
     public BarChart() => InitializeComponent();
 
-    /// <summary>An <see cref="IReadOnlyList{T}"/> of <see cref="ChartBar"/>.</summary>
-    public object? Bars
+    /// <param name="average">A value to mark with a dashed line, or null.</param>
+    public void Show(IReadOnlyList<ChartBar> bars, TimeSpan? average = null)
     {
-        get => GetValue(BarsProperty);
-        set => SetValue(BarsProperty, value);
+        if (average == _average && bars.SequenceEqual(_shown))
+        {
+            return;
+        }
+
+        (_shown, _average) = (bars, average);
+        Build(bars);
     }
 
     private static Style GetStyle(string name) => (Style)Application.Current.Resources[name];
-
-    private static void OnBarsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args)
-    {
-        if (args.NewValue is IReadOnlyList<ChartBar> bars
-            && !(args.OldValue is IReadOnlyList<ChartBar> old && old.SequenceEqual(bars)))
-        {
-            ((BarChart)sender).Build(bars);
-        }
-    }
 
     private void Build(IReadOnlyList<ChartBar> bars)
     {
@@ -68,6 +63,8 @@ public sealed partial class BarChart : UserControl
         }
 
         BuildLabels(bars);
+        Description.Text = ChartText.Describe(bars, _average);
+        AverageLine.Visibility = _average > TimeSpan.Zero ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(this, ChartText.Summarize(bars));
         AutomationProperties.SetFullDescription(this, ChartText.List(bars));
         SetHeights();
@@ -142,6 +139,12 @@ public sealed partial class BarChart : UserControl
         {
             // Any time at all is worth a visible sliver.
             bar.Height = value > TimeSpan.Zero ? Math.Max(2, Plot.ActualHeight * (value / _maximum)) : 0;
+        }
+
+        if (_average is { } average)
+        {
+            AverageLine.X2 = Plot.ActualWidth;
+            AverageLine.Y1 = AverageLine.Y2 = Plot.ActualHeight * (1 - (average / _maximum));
         }
     }
 }
