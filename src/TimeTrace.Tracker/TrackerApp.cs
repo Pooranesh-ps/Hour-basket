@@ -77,14 +77,11 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
     public Task<TrackerStatus> HandleAsync(int connectionId, TrackerRequest request)
     {
         var result = new TaskCompletionSource<TrackerStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var received = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         _window.Post(() =>
         {
             try
             {
-                var begun = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 Handle(connectionId, request);
-                if (request.Type == RequestType.Tab) { _log.Error($"TRACE tab {request.Domain} received {received} handled {begun} done {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"); }
             }
             finally
             {
@@ -174,9 +171,7 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
     {
         if (!_isAway)
         {
-            var clock = Stopwatch.StartNew();
             _service.Tick();
-            if (clock.ElapsedMilliseconds > 100) { _log.Error($"TRACE slow tick {clock.ElapsedMilliseconds} ms until {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}"); }
         }
 
         SetTimer(_isAway || _service.Options.IsPaused ? 0

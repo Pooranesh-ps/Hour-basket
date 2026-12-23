@@ -13,8 +13,6 @@ let status = { connection: "connecting", isPaused: false };
 
 let isReporting = false;
 let reportAgain = false;
-let trace = [];
-const mark = (what) => trace.push(`${what}@${Date.now()}`);
 
 function getDomain(tab) {
   if (!tab?.url || tab.incognito) return null;
@@ -28,25 +26,20 @@ function getDomain(tab) {
 
 // The domain in the focused window, or null when this browser profile has no focused window.
 async function getActiveDomain() {
-  mark("start");
   const { isStopped } = await api.storage.local.get({ isStopped: false });
-  mark("storage");
   if (isStopped) return null;
 
   const windows = await api.windows.getAll({ populate: false });
-  mark("windows");
   const focused = windows.find((window) => window.focused);
   if (!focused) return null;
 
   const [tab] = await api.tabs.query({ active: true, windowId: focused.id });
-  mark("tabs:" + (tab?.url || "-") + ":" + (tab?.pendingUrl || "-"));
   return getDomain(tab);
 }
 
 // Events can arrive faster than the browser answers. Only one report runs at a time, and it runs
 // again if something changed meanwhile, so the last message sent is always the current state.
-async function report(...why) {
-  mark(`event`);
+async function report() {
   if (isReporting) {
     reportAgain = true;
     return;
@@ -58,8 +51,7 @@ async function report(...why) {
       reportAgain = false;
       const domain = await getActiveDomain();
       if (port && domain !== lastSent) {
-        port.postMessage({ type: "tab", sequence: ++sequence, domain, trace: trace.join(" ") });
-        trace = [];
+        port.postMessage({ type: "tab", sequence: ++sequence, domain });
         lastSent = domain;
       }
     } while (reportAgain);
