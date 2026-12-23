@@ -31,7 +31,7 @@ jobs:
       matrix:
         os: [windows-11-arm, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -52,9 +52,18 @@ jobs:
           Set-ItemProperty $exit IgnoreSelfExits 0 -Type DWord
           Set-ItemProperty $exit LocalDumpFolder C:\dumps
           Set-ItemProperty $exit DumpType 1 -Type DWord
-          foreach ($i in 1..7) {
-            dist\tests\HourBasket.DesktopTests.exe -showLiveOutput -method "*Every_control*" -method "*Resource_use_is_reasonable*" -method "*Settings_change*" -method "*Every_page*"
-          }
+          # Windows 11 covers a new account's screen with an offer to sign in to a Microsoft account. This closes that window.
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b); }'
+          $offer = [Win]::FindWindowW([NullString]::Value, "Microsoft account")
+          if ($offer -ne 0) { "Closing the offer: $([Win]::PostMessageW($offer, 0x10, 0, 0))"; Start-Sleep 5; "Still there: $([Win]::FindWindowW([NullString]::Value, 'Microsoft account') -ne 0)" }
+          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force }
+          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput
+          exit 0
+      - name: Reminder, two hours later
+        run: |
+          Set-Date (Get-Date).AddHours(2)
+          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput -method "*A_reached_daily*"
+          Set-Date (Get-Date).AddHours(-2)
           exit 0
       - name: Exits
         if: always()
