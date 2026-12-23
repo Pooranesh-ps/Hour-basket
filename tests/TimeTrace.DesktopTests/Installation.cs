@@ -21,6 +21,12 @@ internal sealed class Installation : IDisposable
     public static string AppFolder { get; } =
         Environment.GetEnvironmentVariable("TIMETRACE_APP") ?? FindInRepository(Path.Combine("dist", "app"));
 
+    /// <summary>The build under test runs from a package and registers its browser host itself.</summary>
+    public static bool IsPackaged { get; } = Environment.GetEnvironmentVariable("TIMETRACE_PACKAGED") == "1";
+
+    public static string ExtensionsFolder { get; } = Path.Combine(
+        IsPackaged ? FindInRepository(Path.Combine("dist", "app")) : AppFolder, "extensions");
+
     public AppPaths Paths { get; }
 
     public TrackerClient Client { get; }

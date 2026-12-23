@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A trial, not a release. scripts/build-msix.ps1 fills in the values in braces. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap5 desktop desktop4 desktop6 virtualization rescap">
+  <Identity Name="{Name}" Publisher="{Publisher}" Version="{Version}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>{DisplayName}</DisplayName>
+    <PublisherDisplayName>{PublisherDisplayName}</PublisherDisplayName>
+    <Logo>Logos\Store.png</Logo>
+    <!-- {BrowserRegistration} -->
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="Dashboard" Executable="TimeTrace.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="{DisplayName}" Description="Shows where your time goes" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="TimeTrace.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="TimeTrace.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+        <desktop:Extension Category="windows.startupTask" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="Tracker" Enabled="false" DisplayName="{DisplayName}" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+    <Application Id="Tracker" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements AppListEntry="none" DisplayName="{DisplayName} tracker" Description="Counts time in the background" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="TimeTrace.Tracker.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+    <!-- Browsers can't start a program inside a package. They can start this alias. -->
+    <Application Id="BrowserHost" Executable="TimeTrace.BrowserHost.exe" EntryPoint="Windows.FullTrustApplication" desktop4:Subsystem="console" desktop4:SupportsMultipleInstances="true">
+      <uap:VisualElements AppListEntry="none" DisplayName="{DisplayName} browser connection" Description="Connects browsers" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="TimeTrace.BrowserHost.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias desktop4:Subsystem="console">
+            <uap5:ExecutionAlias Alias="TimeTrace.BrowserHost.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!-- {BrowserCapability} -->
+  </Capabilities>
+</Package>

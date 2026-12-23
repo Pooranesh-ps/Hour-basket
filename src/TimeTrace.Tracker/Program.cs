@@ -32,6 +32,15 @@ try
             log.Error($"The database was damaged. It was moved to {damagedCopy} and a new one was started.");
         }
 
+        try
+        {
+            PackagedBrowserRegistration.Apply();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            log.Error("Could not register the browser connection.", exception);
+        }
+
         using var app = new TrackerApp(database, log);
         var server = new TrackerServer(paths.PipeName, app);
         server.Start();

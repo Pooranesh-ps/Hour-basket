@@ -1,8 +1,7 @@
-name: Build and test
+# On this branch only the packaging trial runs.
+name: Packaging trial
 
-on:
-  push:
-  pull_request:
+on: push
 
 permissions:
   contents: read
@@ -13,102 +12,27 @@ concurrency:
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
-  TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
 
 jobs:
-  windows:
+  msix:
     runs-on: windows-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - name: Build
-        run: dotnet build --configuration Release
-      - name: Unit tests
-        run: dotnet test --project tests/TimeTrace.UnitTests --no-build --configuration Release
-      - name: Windows API tests
-        run: dotnet test --project tests/TimeTrace.WindowsTests --no-build --configuration Release
-      - name: Publish
-        run: ./scripts/publish.ps1
-      - name: Compare with the build before
-        continue-on-error: true
-        run: |
-          git worktree add ..\before 9bf0664
-          ..\before\scripts\publish.ps1 | Select-Object -Last 1
-          ./scripts/measure-resources.ps1 -Folders ..\before\dist\app, dist\app -Minutes 8
+      - run: dotnet build tests/TimeTrace.DesktopTests --configuration Release
+      - run: ./scripts/publish.ps1
       - name: Install Brave
         continue-on-error: true
         run: choco install brave --no-progress -y | Select-Object -Last 3
-      - name: Desktop tests
-        env:
-          TIMETRACE_RESULTS: ${{ github.workspace }}\dist\results
+      - name: Package trial
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          New-Item dist\results -ItemType Directory -Force | Out-Null
-          tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+          ./scripts/test-msix.ps1
       - name: Crash details
         if: failure()
         run: |
-          Get-ChildItem dist\app -Filter *.pri | Format-Table Name, Length
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-      - name: Installer
-        if: always()
-        run: |
-          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
-          ./scripts/build-installer.ps1 -SkipPublish
-      - name: Install, upgrade and uninstall
-        if: always()
-        run: ./scripts/test-installer.ps1
-      # Last, because nothing can unlock the machine again.
-      - name: Lock test
-        if: always()
-        run: tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput -explicit only
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: desktop-test-results
-          path: dist/results
-          if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7
-        with:
-          name: TimeTrace-installer
-          path: |
-            dist/installer/*
-            dist/extensions/*.zip
-
-  extension:
-    if: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: dotnet build src/TimeTrace.BrowserBridge
-      - run: python3 scripts/build-extensions.py
-      - run: npm ci && npx playwright install --no-shell chromium && npm test
-        working-directory: tests/extension
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, extension]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: TimeTrace-installer
-          path: files
-      # A person checks the draft and publishes it.
-      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "TimeTrace $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
-        env:
-          GH_TOKEN: ${{ github.token }}
+          Get-WinEvent -LogName Microsoft-Windows-AppXDeploymentServer/Operational -MaxEvents 80 -ErrorAction SilentlyContinue | Where-Object LevelDisplayName -eq Error | Select-Object -First 10 | Format-List TimeCreated, Message

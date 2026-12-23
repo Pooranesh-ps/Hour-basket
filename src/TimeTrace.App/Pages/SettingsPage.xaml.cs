@@ -50,6 +50,8 @@ public sealed partial class SettingsPage : Page, IRefreshable
         var (settings, apps, excludedApps, excludedDomains) = await _session.QueryAsync((database, _) => (
             database.LoadSettings(), database.GetKnownApps(), database.GetExcludedApps(), database.GetExcludedDomains()));
 
+        var startsWithWindows = await StartupSetting.IsEnabledAsync();
+
         _isLoading = true;
         Tracking.IsOn = _session.Status is not null && !settings.IsPaused;
         TrackingText.Text = _session.Status switch
@@ -58,7 +60,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
             { IsPaused: true } => "Paused. Nothing is recorded.",
             _ => "Runs in the background, even when this window is closed.",
         };
-        Startup.IsOn = StartupSetting.IsEnabled;
+        Startup.IsOn = startsWithWindows;
         IdleThreshold.SelectedIndex = Array.IndexOf(IdleChoices, settings.IdleThreshold);
         Video.IsOn = settings.CountVideoAsActive;
         Theme.SelectedIndex = (int)settings.Theme;
@@ -112,11 +114,12 @@ public sealed partial class SettingsPage : Page, IRefreshable
         await RefreshAsync();
     }
 
-    private void OnStartupToggled(object sender, RoutedEventArgs e)
+    private async void OnStartupToggled(object sender, RoutedEventArgs e)
     {
         if (!_isLoading)
         {
-            StartupSetting.IsEnabled = Startup.IsOn;
+            await StartupSetting.SetEnabledAsync(Startup.IsOn);
+            await RefreshAsync();
         }
     }
 
