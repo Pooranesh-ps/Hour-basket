@@ -31,18 +31,23 @@ public sealed partial class AppIcon : UserControl
     private static async void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
         await ((AppIcon)sender).LoadAsync();
 
+    // XAML hands over a missing text as an empty one.
+    private bool IsWebsite => !string.IsNullOrEmpty(Domain);
+
+    private string? IconPath => IsWebsite || string.IsNullOrEmpty(Path) ? null : Path;
+
     private async Task LoadAsync()
     {
-        Tile.Visibility = Domain is null ? Visibility.Collapsed : Visibility.Visible;
+        Tile.Visibility = IsWebsite ? Visibility.Visible : Visibility.Collapsed;
         Letter.Text = Domain is [var first, ..] ? char.ToUpperInvariant(first).ToString() : "";
-        var path = Domain is null ? Path : null;
+        var path = IconPath;
         var icon = path is null ? null : await IconCache.GetAsync(path);
 
         // Lists reuse rows, so this one may show another app by now.
-        if (path == (Domain is null ? Path : null))
+        if (path == IconPath)
         {
             Picture.Source = icon;
-            Fallback.Visibility = icon is null && Domain is null ? Visibility.Visible : Visibility.Collapsed;
+            Fallback.Visibility = icon is null && !IsWebsite ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

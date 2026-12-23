@@ -13,6 +13,7 @@ public static class ProcessResolver
     {
         if (GetExecutablePath(processId) is { } path)
         {
+            path = GetPathBeforeRename(path, GetExecutablePath(processId, asStarted: true));
             var name = Path.GetFileNameWithoutExtension(path);
             return new AppIdentity(name, GetDisplayName(path) ?? name, path);
         }
@@ -53,8 +54,35 @@ public static class ProcessResolver
         }
     }
 
-    private static unsafe string? GetExecutablePath(uint processId)
+    /// <summary>
+    /// An app that updates itself while it runs moves its own file away under another name. Firefox
+    /// becomes "moz" and random characters. The app is still the one that was started.
+    /// </summary>
+    /// <param name="path">Where the file is now.</param>
+    /// <param name="startedAs">Where it was at the start, as \Device\HarddiskVolume3\folder\app.exe.</param>
+    public static string GetPathBeforeRename(string path, string? startedAs)
     {
+        const string Device = @"\Device\HarddiskVolume";
+        if (startedAs is null
+            || !startedAs.StartsWith(Device, StringComparison.OrdinalIgnoreCase)
+            || path is not [_, ':', '\\', ..]
+            || startedAs.Contains('~') // Perhaps only the short form of the same name.
+            || GetFileName(startedAs).Equals(GetFileName(path), StringComparison.OrdinalIgnoreCase))
+        {
+            return path;
+        }
+
+        // Renaming can't move a file to another drive, so the letter is still right.
+        var folder = startedAs.IndexOf('\\', Device.Length);
+        return folder < 0 ? path : string.Concat(path.AsSpan(0, 2), startedAs.AsSpan(folder));
+    }
+
+    private static ReadOnlySpan<char> GetFileName(string path) => path.AsSpan(path.LastIndexOf('\\') + 1);
+
+    private static unsafe string? GetExecutablePath(uint processId, bool asStarted = false)
+    {
+        // PROCESS_NAME_NATIVE gives the name from the start, the usual form the name of today.
+        var form = asStarted ? 1u : 0u;
         var process = NativeMethods.OpenProcess(
             NativeMethods.ProcessQueryLimitedInformation, inheritHandle: false, processId);
         if (process == 0)
@@ -68,7 +96,7 @@ public static class ProcessResolver
             const int UsualLength = 1024;
             var usual = stackalloc char[UsualLength];
             var size = (uint)UsualLength;
-            if (NativeMethods.QueryFullProcessImageName(process, 0, usual, ref size))
+            if (NativeMethods.QueryFullProcessImageName(process, form, usual, ref size))
             {
                 return new string(usual, 0, (int)size);
             }
@@ -82,7 +110,7 @@ public static class ProcessResolver
             size = MaxPathLength;
             fixed (char* path = new char[MaxPathLength])
             {
-                return NativeMethods.QueryFullProcessImageName(process, 0, path, ref size)
+                return NativeMethods.QueryFullProcessImageName(process, form, path, ref size)
                     ? new string(path, 0, (int)size)
                     : null;
             }
