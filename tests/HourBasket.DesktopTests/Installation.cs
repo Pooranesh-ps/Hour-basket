@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using HourBasket.Core;
 using HourBasket.Core.Messaging;
 using HourBasket.Database;
@@ -61,15 +62,25 @@ internal sealed class Installation : IDisposable
 
     public UsageDatabase OpenDatabase() => new(Paths.DatabasePath);
 
+    private const int AutomationTimeout = unchecked((int)0x80131505);
+
     public static async Task<T> WaitForAsync<T>(Func<Task<T?>> check, string what, int seconds = 30)
         where T : class
     {
         var clock = Stopwatch.StartNew();
         while (clock.Elapsed < TimeSpan.FromSeconds(seconds))
         {
-            if (await check() is { } result)
+            try
             {
-                return result;
+                if (await check() is { } result)
+                {
+                    return result;
+                }
+            }
+            catch (COMException problem) when (problem.HResult == AutomationTimeout)
+            {
+                // Some window on the desktop was too busy to answer, for example a browser that is starting.
+                Console.WriteLine($"Windows was too slow to answer while waiting for {what}.");
             }
 
             await Task.Delay(200);
