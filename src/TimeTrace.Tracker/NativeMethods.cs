@@ -34,6 +34,15 @@ internal static unsafe partial class NativeMethods
     public const uint NotifyFlagMessage = 0x1;
     public const uint NotifyFlagIcon = 0x2;
     public const uint NotifyFlagTip = 0x4;
+    public const uint NotifyFlagInfo = 0x10;
+    public const uint InfoUserIcon = 0x4;
+    public const uint InfoNoSound = 0x10;
+    public const uint InfoRespectQuietTime = 0x80;
+    public const uint BalloonClicked = 0x0405;
+
+    // States in which a notification would cover a game, a video or a presentation.
+    public const int UserBusy = 2;
+    public const int UserPresenting = 4;
 
     public const uint MenuString = 0x0000;
     public const uint MenuGrayed = 0x0001;
@@ -173,6 +182,9 @@ internal static unsafe partial class NativeMethods
     [LibraryImport("shell32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool Shell_NotifyIconW(uint action, NotifyIconData* data);
+
+    [LibraryImport("shell32.dll")]
+    public static partial int SHQueryUserNotificationState(out int state);
 
     [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
     public static partial uint ExtractIconExW(string path, int index, nint* large, nint* small, uint count);

@@ -25,4 +25,6 @@ public sealed record TrackingOptions
     public IReadOnlySet<string> ExcludedProcesses { get; init; } = new HashSet<string>();
 
     public IReadOnlySet<string> ExcludedDomains { get; init; } = new HashSet<string>();
+
+    public IReadOnlyList<DailyLimit> DailyLimits { get; init; } = [];
 }

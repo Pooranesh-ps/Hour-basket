@@ -22,11 +22,16 @@ public sealed class TrackingService(
     /// <summary>Raised when a save fails. The sessions are kept and retried at the next save.</summary>
     public event Action<Exception>? SaveFailed;
 
+    /// <summary>Raised after a routine save, when totals read from the store are up to date.</summary>
+    public event Action? Saved;
+
     public TrackingOptions Options { get; private set; } = options;
 
     public bool IsIdle => _tracker.IsIdle;
 
     public AppIdentity? CurrentApp => _tracker.CurrentApp;
+
+    public string? CurrentDomain => _tracker.CurrentDomain;
 
     /// <summary>Takes one sample, and saves if a save is due.</summary>
     public void Tick()
@@ -40,6 +45,7 @@ public sealed class TrackingService(
         if (clock.GetElapsedTime(_lastSave) >= Options.SaveInterval)
         {
             Save();
+            Saved?.Invoke();
         }
     }
 

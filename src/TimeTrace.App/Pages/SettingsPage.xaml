@@ -54,6 +54,37 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Margin="0,16,0,0" Style="{StaticResource SectionTitleStyle}" Text="Daily limits" />
+            <Border Style="{StaticResource PanelStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource MutedStyle}" TextWrapping="Wrap">
+                        TimeTrace reminds you quietly 3 minutes before a limit and when you reach it. It never closes or blocks anything.
+                    </TextBlock>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <TextBlock VerticalAlignment="Center" Text="Time for each day" />
+                        <ComboBox x:Name="LimitTime" Grid.Column="1" MinWidth="150" AutomationProperties.Name="Time for each day" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="LimitDomain" AutomationProperties.Name="Website to limit" KeyDown="OnLimitDomainKeyDown" PlaceholderText="Website, such as example.com" />
+                        <Button Grid.Column="1" AutomationProperties.Name="Limit website" Click="OnAddLimitDomainClick" Content="Add" />
+                    </Grid>
+                    <TextBlock x:Name="LimitDomainError" AutomationProperties.LiveSetting="Assertive" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="Enter a domain such as example.com, without https:// or a path." Visibility="Collapsed" />
+                    <ComboBox x:Name="AppToLimit" HorizontalAlignment="Stretch" AutomationProperties.Name="App to limit" PlaceholderText="Choose an app to limit" SelectionChanged="OnAppToLimitChanged" />
+                    <ItemsControl x:Name="Limits" IsTabStop="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="p:LimitRow">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Padding="0,4">
+                                    <controls:AppIcon IsWebsite="{x:Bind IsWebsite}" Path="{x:Bind App.ExecutablePath}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource NumberStyle}" Text="{x:Bind UsedText}" />
+                                    <Button Grid.Column="3" AutomationProperties.Name="{x:Bind RemoveLabel}" Click="OnRemoveLimitClick" Content="Remove" DataContext="{x:Bind}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <TextBlock Margin="0,16,0,0" Style="{StaticResource SectionTitleStyle}" Text="Never track" />
             <Border Style="{StaticResource PanelStyle}">
                 <StackPanel Spacing="12">

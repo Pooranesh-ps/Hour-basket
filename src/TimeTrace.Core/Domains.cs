@@ -47,6 +47,11 @@ public static class Domains
         }
     }
 
+    /// <summary>Whether the domain is the parent or belongs to it, as m.example.com belongs to example.com.</summary>
+    public static bool IsOrIsUnder(string domain, string parent) =>
+        domain.EndsWith(parent, StringComparison.Ordinal)
+        && (domain.Length == parent.Length || domain[domain.Length - parent.Length - 1] == '.');
+
     private static bool IsValidLabel(string label) =>
         label.Length is > 0 and <= 63
         && label.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')

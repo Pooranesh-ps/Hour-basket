@@ -92,6 +92,7 @@ public sealed partial class UsageDatabase
                 .Select(app => app.ProcessName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase),
             ExcludedDomains = GetExcludedDomains().ToHashSet(StringComparer.Ordinal),
+            DailyLimits = GetDailyLimits(),
         };
     }
 
@@ -135,6 +136,53 @@ public sealed partial class UsageDatabase
             ON CONFLICT (domain) DO UPDATE SET is_excluded = excluded.is_excluded
             """);
         Set(command, "$excluded", isExcluded);
+        Set(command, "$domain", domain);
+        command.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<DailyLimit> GetDailyLimits()
+    {
+        using var command = CreateCommand(
+            """
+            SELECT display_name AS name, process_name, NULL, daily_limit_minutes FROM applications WHERE daily_limit_minutes IS NOT NULL
+            UNION ALL
+            SELECT domain, NULL, domain, daily_limit_minutes FROM websites WHERE daily_limit_minutes IS NOT NULL
+            ORDER BY name COLLATE NOCASE
+            """);
+        using var reader = command.ExecuteReader();
+        var limits = new List<DailyLimit>();
+        while (reader.Read())
+        {
+            limits.Add(new DailyLimit(
+                reader.GetString(0),
+                reader.IsDBNull(1) ? null : reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2),
+                TimeSpan.FromMinutes(reader.GetInt64(3))));
+        }
+
+        return limits;
+    }
+
+    /// <param name="time">Whole minutes, or null for no limit.</param>
+    public void SetAppDailyLimit(string processName, TimeSpan? time)
+    {
+        using var command = CreateCommand(
+            "UPDATE applications SET daily_limit_minutes = $minutes WHERE process_name = $process");
+        Set(command, "$minutes", (long?)time?.TotalMinutes);
+        Set(command, "$process", processName);
+        command.ExecuteNonQuery();
+    }
+
+    /// <param name="domain">A domain from <see cref="Domains.Normalize"/>. It need not have been visited yet.</param>
+    /// <param name="time">Whole minutes, or null for no limit.</param>
+    public void SetDomainDailyLimit(string domain, TimeSpan? time)
+    {
+        using var command = CreateCommand(
+            """
+            INSERT INTO websites (domain, daily_limit_minutes) VALUES ($domain, $minutes)
+            ON CONFLICT (domain) DO UPDATE SET daily_limit_minutes = excluded.daily_limit_minutes
+            """);
+        Set(command, "$minutes", (long?)time?.TotalMinutes);
         Set(command, "$domain", domain);
         command.ExecuteNonQuery();
     }

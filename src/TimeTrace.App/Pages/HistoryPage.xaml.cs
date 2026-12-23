@@ -62,7 +62,7 @@ public sealed partial class HistoryPage : Page, IRefreshable
         }
 
         var isExcluded = !Track.IsOn;
-        await App.Current.Session.ChangeExclusionsAsync(database =>
+        await App.Current.Session.ChangeRulesAsync(database =>
         {
             if (target.Domain is { } domain)
             {

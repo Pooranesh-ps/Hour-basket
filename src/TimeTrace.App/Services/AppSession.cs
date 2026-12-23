@@ -89,7 +89,8 @@ public sealed partial class AppSession(AppPaths paths) : IDisposable
         await SendAsync(RequestType.Reload);
     }
 
-    public async Task ChangeExclusionsAsync(Action<UsageDatabase> change)
+    /// <summary>Changes exclusions or limits, and tells the tracker.</summary>
+    public async Task ChangeRulesAsync(Action<UsageDatabase> change)
     {
         await QueryAsync((database, _) =>
         {
