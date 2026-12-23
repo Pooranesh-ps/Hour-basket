@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../HourBasket.Database/HourBasket.Database.csproj" />
+  </ItemGroup>
+</Project>

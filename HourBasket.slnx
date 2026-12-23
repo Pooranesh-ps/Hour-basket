@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HourBasket.App/HourBasket.App.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/HourBasket.BrowserBridge/HourBasket.BrowserBridge.csproj" />
+    <Project Path="src/HourBasket.Core/HourBasket.Core.csproj" />
+    <Project Path="src/HourBasket.Database/HourBasket.Database.csproj" />
+    <Project Path="src/HourBasket.Presentation/HourBasket.Presentation.csproj" />
+    <Project Path="src/HourBasket.Tracker/HourBasket.Tracker.csproj" />
+    <Project Path="src/HourBasket.Tracking/HourBasket.Tracking.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HourBasket.Benchmarks/HourBasket.Benchmarks.csproj" />
+    <Project Path="tests/HourBasket.DesktopTests/HourBasket.DesktopTests.csproj" />
+    <Project Path="tests/HourBasket.UnitTests/HourBasket.UnitTests.csproj" />
+    <Project Path="tests/HourBasket.WindowsTests/HourBasket.WindowsTests.csproj" />
+  </Folder>
+</Solution>

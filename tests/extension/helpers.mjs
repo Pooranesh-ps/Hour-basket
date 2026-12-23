@@ -10,15 +10,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const host = path.join(root, "src/TimeTrace.BrowserBridge/bin/Debug/net10.0/TimeTrace.BrowserHost");
+const host = path.join(root, "src/HourBasket.BrowserBridge/bin/Debug/net10.0/HourBasket.BrowserHost");
 
-export const work = mkdtempSync(path.join(tmpdir(), "timetrace-extension-"));
+export const work = mkdtempSync(path.join(tmpdir(), "hourbasket-extension-"));
 export const data = path.join(work, "data");
 mkdirSync(data);
 
 // The same rule as AppPaths, and where .NET puts named pipes on Linux.
 const hash = createHash("sha256").update(data.toUpperCase()).digest("hex").slice(0, 16).toUpperCase();
-const pipe = path.join(tmpdir(), `CoreFxPipe_TimeTrace-${hash}`);
+const pipe = path.join(tmpdir(), `CoreFxPipe_HourBasket-${hash}`);
 
 export const state = { messages: [], isPaused: false };
 const sockets = new Set();

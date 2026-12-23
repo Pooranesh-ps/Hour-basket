@@ -37,7 +37,7 @@ Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock t
 - Website time stopped while the browser showed a prompt of its own, such as "Save password?".
 - The window could open partly outside a small screen.
 - The published app was 278 MB. Leaving out unused Windows components made it 216 MB.
-- The dashboard could crash when an exported file could not be written. The fix is not covered by a test, because Windows refuses locked files before TimeTrace writes.
+- The dashboard could crash when an exported file could not be written. The fix is not covered by a test, because Windows refuses locked files before HourBasket writes.
 - The extension's messages did not match what the tracker expected.
 - Screen readers read out raw program data for each row in Applications and Websites, stopped at lists without a name, and did not say messages such as a wrong website address.
 - The keyboard could not go back from a history. Alt+Left now does.

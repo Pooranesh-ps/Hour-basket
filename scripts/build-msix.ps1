@@ -8,28 +8,28 @@ Thumbprint of a certificate to sign with. The Store signs packages itself, so on
 #>
 param(
     [string]$Version = "0.1.0.0",
-    [string]$Name = "TimeTrace.Trial",
-    [string]$Publisher = "CN=TimeTrace Trial",
-    [string]$DisplayName = "TimeTrace",
-    [string]$PublisherDisplayName = "TimeTrace",
-    [string]$Output = "$PSScriptRoot\..\dist\msix\TimeTrace.msix",
+    [string]$Name = "HourBasket.Trial",
+    [string]$Publisher = "CN=HourBasket Trial",
+    [string]$DisplayName = "HourBasket",
+    [string]$PublisherDisplayName = "HourBasket",
+    [string]$Output = "$PSScriptRoot\..\dist\msix\HourBasket.msix",
     [string]$Certificate)
 
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
-$stage = Join-Path ([IO.Path]::GetTempPath()) "timetrace-msix"
+$stage = Join-Path ([IO.Path]::GetTempPath()) "hourbasket-msix"
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 Copy-Item "$root\dist\app" $stage -Recurse
 
 # Browsers can't find a program inside a package, so they connect to the tracker directly.
-Remove-Item "$stage\TimeTrace.BrowserHost.exe", "$stage\native-host-*.json"
+Remove-Item "$stage\HourBasket.BrowserHost.exe", "$stage\native-host-*.json"
 
 # Packaged programs look for their interface under this name.
-Copy-Item "$stage\TimeTrace.pri" "$stage\resources.pri"
+Copy-Item "$stage\HourBasket.pri" "$stage\resources.pri"
 
 Add-Type -AssemblyName System.Drawing
 New-Item "$stage\Logos" -ItemType Directory | Out-Null
-$picture = [Drawing.Image]::FromFile("$root\assets\TimeTrace.png")
+$picture = [Drawing.Image]::FromFile("$root\assets\HourBasket.png")
 foreach ($logo in @{ Store = 50; Small = 44; Medium = 150 }.GetEnumerator()) {
     $scaled = [Drawing.Bitmap]::new($logo.Value, $logo.Value)
     $canvas = [Drawing.Graphics]::FromImage($scaled)

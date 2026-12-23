@@ -1,13 +1,13 @@
-// Reports the domain of the active tab to the TimeTrace app through its native host.
+// Reports the domain of the active tab to the HourBasket app through its native host.
 // Only the domain ever leaves the browser, and only to this computer.
 
 const api = globalThis.browser ?? globalThis.chrome;
 
-const HOST = "com.timetrace.host";
+const HOST = "com.hourbasket.host";
 const RETRY_ALARM = "retry";
 
 // The app from the Microsoft Store can't register a native host, so it listens here, on this computer only.
-const SOCKETS = [47821, 47822, 47823].map((number) => `ws://127.0.0.1:${number}/timetrace`);
+const SOCKETS = [47821, 47822, 47823].map((number) => `ws://127.0.0.1:${number}/hourbasket`);
 const KEEP_AWAKE = 20_000; // The browser stops this script after 30 seconds without a message.
 
 let port = null;
@@ -62,7 +62,7 @@ async function report() {
     } while (reportAgain);
   } catch (error) {
     // A window or the connection closed while it was being read. The next event reports again.
-    console.debug("TimeTrace could not report the tab.", error);
+    console.debug("HourBasket could not report the tab.", error);
   } finally {
     isReporting = false;
   }
@@ -98,7 +98,7 @@ function connect() {
   opened.onDisconnect.addListener((closed) => {
     // Reading the error tells the browser it was handled.
     const error = closed?.error ?? api.runtime.lastError;
-    console.debug("TimeTrace's host closed.", error?.message);
+    console.debug("HourBasket's host closed.", error?.message);
     if (port === opened) port = null;
     if (hasAnswered) setStatus({ connection: "not-installed", isPaused: false });
     else connectSocket(0);
@@ -161,7 +161,7 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
   }
 });
 
-// Connects again after TimeTrace is installed or its host stops.
+// Connects again after HourBasket is installed or its host stops.
 api.alarms.create(RETRY_ALARM, { periodInMinutes: 1 });
 api.alarms.onAlarm.addListener(connect);
 api.runtime.onStartup.addListener(connect);

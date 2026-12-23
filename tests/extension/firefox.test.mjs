@@ -37,7 +37,7 @@ before(async () => {
   await startTracker();
 
   driver = spawn("geckodriver", ["--port", PORT], {
-    env: { ...process.env, HOME: work, TIMETRACE_DATA: data },
+    env: { ...process.env, HOME: work, HOURBASKET_DATA: data },
     stdio: "ignore",
   });
   await waitFor(() => send("GET", "/status").catch(() => null), "geckodriver");

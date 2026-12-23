@@ -33,11 +33,11 @@ def draw(size: int) -> Image.Image:
 sizes = [16, 20, 24, 32, 48, 64, 128, 256]
 images = [draw(size) for size in sizes]
 images[-1].save(
-    ROOT / "assets/TimeTrace.ico",
+    ROOT / "assets/HourBasket.ico",
     sizes=[(size, size) for size in sizes],
     append_images=images[:-1],
 )
-images[-1].save(ROOT / "assets/TimeTrace.png")
+images[-1].save(ROOT / "assets/HourBasket.png")
 
 icons = ROOT / "extensions/shared/icons"
 icons.mkdir(parents=True, exist_ok=True)

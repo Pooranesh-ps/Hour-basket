@@ -4,7 +4,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), P
 
 ```powershell
 dotnet build
-dotnet test --project tests/TimeTrace.UnitTests
+dotnet test --project tests/HourBasket.UnitTests
 ```
 
 The dashboard's XAML compiler runs only on Windows. Everything else also compiles on Linux and macOS, one project at a time.
@@ -14,12 +14,12 @@ The dashboard's XAML compiler runs only on Windows. Everything else also compile
 ```powershell
 ./scripts/publish.ps1                 # Puts all three programs in dist\app
 ./scripts/register-browser-host.ps1   # Lets browsers find this build
-dist\app\TimeTrace.exe
+dist\app\HourBasket.exe
 ```
 
 `./scripts/register-browser-host.ps1 -Remove` undoes the second step.
 
-Set the `TIMETRACE_DATA` environment variable to use another data folder. Each folder gets its own tracker, so a test never touches your real history.
+Set the `HOURBASKET_DATA` environment variable to use another data folder. Each folder gets its own tracker, so a test never touches your real history.
 
 If a XAML error appears as `WMC9999`, build with Visual Studio or its `MSBuild.exe`. The command line compiler sometimes cannot print the real message.
 
@@ -48,7 +48,7 @@ Install [Inno Setup 6](https://jrsoftware.org/isinfo.php), for example with `win
 3. Commit, then push a tag such as `v0.1.0`. GitHub Actions runs every test and attaches the installer and extension packages to a draft release.
 4. Check the draft and publish it.
 
-To sign the installer, sign the `.exe` and `.dll` files in `dist\app` that belong to TimeTrace before running `build-installer.ps1 -SkipPublish`, then sign the installer itself.
+To sign the installer, sign the `.exe` and `.dll` files in `dist\app` that belong to HourBasket before running `build-installer.ps1 -SkipPublish`, then sign the installer itself.
 
 ## Dependencies
 

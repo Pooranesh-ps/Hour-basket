@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,27 +30,21 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release
       - name: Unit tests
-        run: dotnet test --project tests/TimeTrace.UnitTests --no-build --configuration Release
+        run: dotnet test --project tests/HourBasket.UnitTests --no-build --configuration Release
       - name: Windows API tests
-        run: dotnet test --project tests/TimeTrace.WindowsTests --no-build --configuration Release
+        run: dotnet test --project tests/HourBasket.WindowsTests --no-build --configuration Release
       - name: Publish
         run: ./scripts/publish.ps1
-      - name: Compare with the build before
-        continue-on-error: true
-        run: |
-          git worktree add ..\before 9bf0664
-          ..\before\scripts\publish.ps1 | Select-Object -Last 1
-          ./scripts/measure-resources.ps1 -Folders ..\before\dist\app, dist\app -Minutes 8
       - name: Install Brave
         continue-on-error: true
         run: choco install brave --no-progress -y | Select-Object -Last 3
       - name: Desktop tests
         env:
-          TIMETRACE_RESULTS: ${{ github.workspace }}\dist\results
+          HOURBASKET_RESULTS: ${{ github.workspace }}\dist\results
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           New-Item dist\results -ItemType Directory -Force | Out-Null
-          tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput
+          tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput
       - name: Crash details
         if: failure()
         run: |
@@ -62,11 +57,15 @@ jobs:
           ./scripts/build-installer.ps1 -SkipPublish
       - name: Install, upgrade and uninstall
         if: always()
-        run: ./scripts/test-installer.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51265006282 --repo $env:GITHUB_REPOSITORY --name TimeTrace-installer --dir ..\earlier
+          ./scripts/test-installer.ps1 -Earlier (Get-ChildItem ..\earlier -Recurse -Filter *.exe).FullName
       # Last, because nothing can unlock the machine again.
       - name: Lock test
         if: always()
-        run: tests\TimeTrace.DesktopTests\bin\Release\net10.0-windows\TimeTrace.DesktopTests.exe -showLiveOutput -explicit only
+        run: tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput -explicit only
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -75,10 +74,27 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7
         with:
-          name: TimeTrace-installer
+          name: HourBasket-installer
           path: |
             dist/installer/*
             dist/extensions/*.zip
+
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/HourBasket.DesktopTests --configuration Release
+      - run: ./scripts/publish.ps1
+      - name: Install Brave
+        continue-on-error: true
+        run: choco install brave --no-progress -y | Select-Object -Last 3
+      - run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          ./scripts/test-msix.ps1
 
   extension:
     if: false
@@ -92,7 +108,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - run: dotnet build src/TimeTrace.BrowserBridge
+      - run: dotnet build src/HourBasket.BrowserBridge
       - run: python3 scripts/build-extensions.py
       - run: npm ci && npx playwright install --no-shell chromium && npm test
         working-directory: tests/extension
@@ -106,9 +122,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: TimeTrace-installer
+          name: HourBasket-installer
           path: files
       # A person checks the draft and publishes it.
-      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "TimeTrace $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
+      - run: find files -type f -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "HourBasket $GITHUB_REF_NAME" --notes "See CHANGELOG.md."
         env:
           GH_TOKEN: ${{ github.token }}

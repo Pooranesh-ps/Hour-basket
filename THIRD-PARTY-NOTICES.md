@@ -1,6 +1,6 @@
 # Third-party notices
 
-TimeTrace is released under the [MIT License](LICENSE). The installed app includes these components under their own terms:
+HourBasket is released under the [MIT License](LICENSE). The installed app includes these components under their own terms:
 
 | Component | Licence |
 | --- | --- |
@@ -9,7 +9,7 @@ TimeTrace is released under the [MIT License](LICENSE). The installed app includ
 | [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) | Apache 2.0 |
 | [SQLite](https://www.sqlite.org/copyright.html) | Public domain |
 | [Windows App SDK and WinUI](https://github.com/microsoft/WindowsAppSDK) | [Microsoft Software License Terms](https://www.nuget.org/packages/Microsoft.WindowsAppSDK.WinUI/2.7.2/License) |
-| [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3719.77/License), included by WinUI and not used by TimeTrace | BSD-style |
+| [WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3719.77/License), included by WinUI and not used by HourBasket | BSD-style |
 | [Windows SDK projection for .NET](https://aka.ms/WinSDKLicenseURL) | Windows SDK licence |
 
 Used only for development and not included in the app: xUnit.net (Apache 2.0), FlaUI (MIT), Axe.Windows (MIT), Playwright (Apache 2.0), and Inno Setup, whose own licence also covers the setup program it creates.

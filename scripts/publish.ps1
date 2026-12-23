@@ -9,7 +9,7 @@ $root = Resolve-Path "$PSScriptRoot\.."
 if (Test-Path $Output) { Remove-Item $Output -Recurse -Force }
 
 # Compiled ahead of time: small programs that start fast and need no .NET runtime.
-foreach ($project in "TimeTrace.App", "TimeTrace.Tracker", "TimeTrace.BrowserBridge") {
+foreach ($project in "HourBasket.App", "HourBasket.Tracker", "HourBasket.BrowserBridge") {
     dotnet publish "$root\src\$project" --configuration Release --runtime win-x64 --self-contained `
         --output $Output -p:DebugType=none -p:CopyOutputSymbolsToPublishDirectory=false
     if ($LASTEXITCODE -ne 0) { throw "Publishing $project failed." }
@@ -27,7 +27,7 @@ Copy-Item "$root\extensions\native-host\firefox.json" "$Output\native-host-firef
 
 Copy-Item "$root\LICENSE", "$root\THIRD-PARTY-NOTICES.md" $Output
 
-if (-not (Test-Path "$Output\TimeTrace.pri")) { throw "The interface resources are missing." }
+if (-not (Test-Path "$Output\HourBasket.pri")) { throw "The interface resources are missing." }
 
 $unsigned = Get-ChildItem $Output -Recurse -File -Include *.exe, *.dll | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -ne "Valid" }
 Write-Host "Not signed ($($unsigned.Count)): $($unsigned.Name -join ', ')"

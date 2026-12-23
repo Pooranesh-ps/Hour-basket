@@ -1,0 +1,26 @@
+<Page
+    x:Class="HourBasket.App.Pages.TimelinePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:HourBasket.App.Controls"
+    xmlns:p="using:HourBasket.Presentation">
+    <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+        <StackPanel MaxWidth="1080" Margin="{StaticResource PageMargin}" Spacing="16">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="Timeline" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="Previous" AutomationProperties.Name="Previous day" Click="OnPreviousClick"><FontIcon FontSize="12" Glyph="&#xE76B;" /></Button>
+                    <CalendarDatePicker x:Name="Day" AutomationProperties.Name="Day" DateChanged="OnDateChanged" />
+                    <Button x:Name="Next" AutomationProperties.Name="Next day" Click="OnNextClick"><FontIcon FontSize="12" Glyph="&#xE76C;" /></Button>
+                </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="SummaryText" VerticalAlignment="Center" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" />
+                <CheckBox x:Name="ShowShort" Grid.Column="1" Click="OnShowShortClick" Content="Show sessions under 30 seconds" />
+            </Grid>
+            <Border x:Name="Panel" Padding="20,8" Style="{StaticResource PanelStyle}">
+                <controls:TimelineList x:Name="List" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

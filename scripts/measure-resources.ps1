@@ -17,7 +17,7 @@ $ErrorActionPreference = "Stop"
 function Start-Program($path, $data, [switch]$AsHost) {
     $start = [Diagnostics.ProcessStartInfo]::new($path)
     $start.UseShellExecute = $false
-    $start.Environment["TIMETRACE_DATA"] = $data
+    $start.Environment["HOURBASKET_DATA"] = $data
     $start.RedirectStandardInput = $AsHost
     $start.RedirectStandardOutput = $AsHost
     [Diagnostics.Process]::Start($start)
@@ -51,10 +51,10 @@ $shell = New-Object -ComObject WScript.Shell
 try {
     foreach ($folder in $Folders) {
         $folder = (Resolve-Path $folder).Path
-        $data = Join-Path $env:TEMP "timetrace-measure-$([guid]::NewGuid().ToString('N'))"
-        $programs += @{ Name = "Tracker      $folder"; Process = Start-Program "$folder\TimeTrace.Tracker.exe" $data; Data = $data; Folder = $folder }
+        $data = Join-Path $env:TEMP "hourbasket-measure-$([guid]::NewGuid().ToString('N'))"
+        $programs += @{ Name = "Tracker      $folder"; Process = Start-Program "$folder\HourBasket.Tracker.exe" $data; Data = $data; Folder = $folder }
         Start-Sleep 3
-        $programs += @{ Name = "Browser host $folder"; Process = Start-Program "$folder\TimeTrace.BrowserHost.exe" $data -AsHost; Data = $data; IsHost = $true; Folder = $folder }
+        $programs += @{ Name = "Browser host $folder"; Process = Start-Program "$folder\HourBasket.BrowserHost.exe" $data -AsHost; Data = $data; IsHost = $true; Folder = $folder }
     }
 
     $windows = "charmap.exe", "notepad.exe" | ForEach-Object { Start-Process $_ -PassThru }
@@ -86,7 +86,7 @@ try {
 
     if (-not $SkipDashboard) {
         foreach ($program in $programs | Where-Object { -not $_.IsHost }) {
-            $dashboard = Start-Program "$($program.Folder)\TimeTrace.exe" $program.Data
+            $dashboard = Start-Program "$($program.Folder)\HourBasket.exe" $program.Data
             Start-Sleep 15
             Get-Use "Dashboard    $($program.Folder)" $dashboard 0 15 | Format-Table -AutoSize | Out-String -Width 220 | Write-Host
             if ($dashboard.HasExited) { throw "The dashboard closed with code $($dashboard.ExitCode)." }

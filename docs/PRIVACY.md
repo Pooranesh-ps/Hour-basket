@@ -1,6 +1,6 @@
 # Privacy
 
-TimeTrace keeps everything on your computer. It has no account, no server, no analytics and no code that connects to the internet.
+HourBasket keeps everything on your computer. It has no account, no server, no analytics and no code that connects to the internet.
 
 ## What is recorded
 
@@ -13,14 +13,14 @@ TimeTrace keeps everything on your computer. It has no account, no server, no an
 
 ## What is never recorded
 
-- What you type, or which keys you press. Windows only tells TimeTrace *when* there was input.
+- What you type, or which keys you press. Windows only tells HourBasket *when* there was input.
 - Pictures of your screen, or anything inside a window.
 - Window titles, page titles, full addresses, searches or form contents.
 - Private or incognito windows.
 
 ## Where it is
 
-- `%LOCALAPPDATA%\TimeTrace\timetrace.db` is a normal SQLite database that you can open, copy or delete.
+- `%LOCALAPPDATA%\HourBasket\hourbasket.db` is a normal SQLite database that you can open, copy or delete.
 - If a file is damaged, or before a new version changes its format, a copy is kept in the same folder. **Clear history** deletes those copies too.
 - `tracker.log` and `dashboard.log`, in the same folder, contain errors only.
 
@@ -28,7 +28,7 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 
 ## Your control
 
-- **Websites** are only recorded after you allow it on the page the extension opens. The TimeTrace button in the browser turns it off again.
+- **Websites** are only recorded after you allow it on the page the extension opens. The HourBasket button in the browser turns it off again.
 - **Pause** from the tray icon or Settings.
 - **Exclude** any app or website in Settings. New time in it is not recorded. Existing history stays until you clear it.
 - **Clear history** in Settings deletes all recorded sessions for good.
@@ -40,8 +40,8 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 | Permission | Why |
 | --- | --- |
 | `tabs` | Read the active tab's address. Only its domain leaves the extension |
-| `nativeMessaging` | Talk to TimeTrace on this computer |
-| `alarms` | Reconnect if TimeTrace was closed |
+| `nativeMessaging` | Talk to HourBasket on this computer |
+| `alarms` | Reconnect if HourBasket was closed |
 | `storage` | Remember whether you allowed website tracking in the extension |
 
 It asks for no access to page contents.

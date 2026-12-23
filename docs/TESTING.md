@@ -4,12 +4,12 @@ GitHub Actions runs all of these for every push.
 
 | Tests | What they use | Run them with |
 | --- | --- | --- |
-| `TimeTrace.UnitTests` | Session rules, time zones, database, page data and messages. Time is simulated | `dotnet test --project tests/TimeTrace.UnitTests` |
-| `TimeTrace.WindowsTests` | The real Win32 API | `dotnet test --project tests/TimeTrace.WindowsTests` |
+| `HourBasket.UnitTests` | Session rules, time zones, database, page data and messages. Time is simulated | `dotnet test --project tests/HourBasket.UnitTests` |
+| `HourBasket.WindowsTests` | The real Win32 API | `dotnet test --project tests/HourBasket.WindowsTests` |
 | `tests/extension` | The real extension and browser host in Chromium and Firefox, with a stand-in tracker | `npm ci`, `npx playwright install chromium`, `npm test` |
-| `TimeTrace.DesktopTests` | The published programs, real windows and browsers, and the real dashboard | See below |
+| `HourBasket.DesktopTests` | The published programs, real windows and browsers, and the real dashboard | See below |
 | `scripts/test-installer.ps1` | Install, upgrade and uninstall | Only on a test machine |
-| `TimeTrace.Benchmarks` | A year of made-up data | `dotnet run -c Release --project tests/TimeTrace.Benchmarks` |
+| `HourBasket.Benchmarks` | A year of made-up data | `dotnet run -c Release --project tests/HourBasket.Benchmarks` |
 
 ## Desktop tests
 
@@ -19,10 +19,10 @@ The lock test leaves the computer locked, so it runs only with `-explicit only`.
 
 ```powershell
 ./scripts/publish.ps1
-dotnet test --project tests/TimeTrace.DesktopTests
+dotnet test --project tests/HourBasket.DesktopTests
 ```
 
-`TIMETRACE_RESULTS` can name a folder for screenshots and measurements.
+`HOURBASKET_RESULTS` can name a folder for screenshots and measurements.
 
 ## Check by hand
 

@@ -1,14 +1,14 @@
 # Architecture
 
-TimeTrace is three small programs that share one folder and one local database.
+HourBasket is three small programs that share one folder and one local database.
 
 ```mermaid
 flowchart LR
     W[Windows: front window, input, lock, sleep] --> T
-    E[Browser extension] -- Native Messaging --> H[TimeTrace.BrowserHost.exe]
-    H -- named pipe --> T[TimeTrace.Tracker.exe<br>tray icon, always running]
-    T -- writes sessions --> D[(timetrace.db)]
-    D -- reads --> A[TimeTrace.exe<br>dashboard, open when needed]
+    E[Browser extension] -- Native Messaging --> H[HourBasket.BrowserHost.exe]
+    H -- named pipe --> T[HourBasket.Tracker.exe<br>tray icon, always running]
+    T -- writes sessions --> D[(hourbasket.db)]
+    D -- reads --> A[HourBasket.exe<br>dashboard, open when needed]
     A -- "settings changed" over named pipe --> T
 ```
 
@@ -18,13 +18,13 @@ The tracker is separate from the dashboard so that only a small process stays in
 
 | Project | Job | Runs on |
 | --- | --- | --- |
-| `TimeTrace.Core` | Session rules, the tracking loop, website rules, and the messages between programs | Any system |
-| `TimeTrace.Database` | SQLite storage, migrations, settings and usage queries | Any system |
-| `TimeTrace.Presentation` | What each page shows, periods, chart scales and CSV export | Any system |
-| `TimeTrace.BrowserBridge` | `TimeTrace.BrowserHost.exe`, started by the browser | Any system |
-| `TimeTrace.Tracking` | Reads the front window, idle time and video playback through Win32 | Windows |
-| `TimeTrace.Tracker` | `TimeTrace.Tracker.exe`: tray icon, power and lock events, the pipe server | Windows |
-| `TimeTrace.App` | `TimeTrace.exe`: the WinUI 3 dashboard | Windows |
+| `HourBasket.Core` | Session rules, the tracking loop, website rules, and the messages between programs | Any system |
+| `HourBasket.Database` | SQLite storage, migrations, settings and usage queries | Any system |
+| `HourBasket.Presentation` | What each page shows, periods, chart scales and CSV export | Any system |
+| `HourBasket.BrowserBridge` | `HourBasket.BrowserHost.exe`, started by the browser | Any system |
+| `HourBasket.Tracking` | Reads the front window, idle time and video playback through Win32 | Windows |
+| `HourBasket.Tracker` | `HourBasket.Tracker.exe`: tray icon, power and lock events, the pipe server | Windows |
+| `HourBasket.App` | `HourBasket.exe`: the WinUI 3 dashboard | Windows |
 | `extensions/` | Browser extensions with shared source for Chromium and Firefox | Browsers |
 
 The rules that decide what counts are in projects that do not touch Windows, so they are tested without a desktop, a real clock or waiting.
@@ -69,7 +69,7 @@ See [PRIVACY.md](PRIVACY.md) for what is recorded.
 - **Window events with a slow timer, instead of checking every second.** Switches are recorded at the moment they happen, with far fewer wake-ups.
 - **`Microsoft.Data.Sqlite` instead of Entity Framework Core.** There are few queries, and the plain library starts faster and uses less memory.
 - **Apps are identified by process name.** Microsoft Store apps change folder with every update, so paths would split their history.
-- **A small bar chart control instead of a chart library.** TimeTrace needs one kind of chart. A library would add a second graphics engine to the installer.
+- **A small bar chart control instead of a chart library.** HourBasket needs one kind of chart. A library would add a second graphics engine to the installer.
 - **An Inno Setup installer instead of MSIX.** MSIX gives an app its own private copy of the registry, where browsers cannot find the browser host.
 - **Two extension packages.** Chromium browsers and Firefox need different manifests. The code is shared.
 
@@ -77,6 +77,6 @@ See [PRIVACY.md](PRIVACY.md) for what is recorded.
 
 - Windows reports only that there was keyboard or mouse input. Reading on paper next to the computer looks the same as being away.
 - Whether a video is playing is known for the whole computer, not for each app.
-- Microsoft Store apps can run inside a shared host process, `ApplicationFrameHost`. TimeTrace looks inside the window for the real app.
+- Microsoft Store apps can run inside a shared host process, `ApplicationFrameHost`. HourBasket looks inside the window for the real app.
 - Windows can hide the path of protected processes. They are recorded by process name.
-- Extensions cannot see private windows unless allowed, and TimeTrace ignores them even then.
+- Extensions cannot see private windows unless allowed, and HourBasket ignores them even then.

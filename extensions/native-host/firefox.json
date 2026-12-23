@@ -1,7 +1,7 @@
 {
-  "name": "com.timetrace.host",
-  "description": "Connects the TimeTrace browser extension to the TimeTrace app",
-  "path": "TimeTrace.BrowserHost.exe",
+  "name": "com.hourbasket.host",
+  "description": "Connects the HourBasket browser extension to the HourBasket app",
+  "path": "HourBasket.BrowserHost.exe",
   "type": "stdio",
-  "allowed_extensions": ["timetrace@timetrace.local"]
+  "allowed_extensions": ["hourbasket@hourbasket.local"]
 }

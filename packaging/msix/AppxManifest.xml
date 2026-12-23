@@ -20,25 +20,25 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="Dashboard" Executable="TimeTrace.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Dashboard" Executable="HourBasket.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="{DisplayName}" Description="Shows where your time goes" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
       <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="TimeTrace.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="HourBasket.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>
-            <uap5:ExecutionAlias Alias="TimeTrace.exe" />
+            <uap5:ExecutionAlias Alias="HourBasket.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
-        <desktop:Extension Category="windows.startupTask" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+        <desktop:Extension Category="windows.startupTask" Executable="HourBasket.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="Tracker" Enabled="false" DisplayName="{DisplayName}" />
         </desktop:Extension>
       </Extensions>
     </Application>
-    <Application Id="Tracker" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Tracker" Executable="HourBasket.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements AppListEntry="none" DisplayName="{DisplayName} tracker" Description="Counts time in the background" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
       <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="TimeTrace.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="HourBasket.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias>
-            <uap5:ExecutionAlias Alias="TimeTrace.Tracker.exe" />
+            <uap5:ExecutionAlias Alias="HourBasket.Tracker.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>

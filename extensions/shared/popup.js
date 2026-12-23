@@ -12,13 +12,13 @@ let hasChosen = false;
 function describe() {
   if (!status || status.connection === "connecting") return ["", "Connecting…", ""];
   if (status.connection === "not-installed") {
-    return ["bad", "TimeTrace app not found", "Install TimeTrace for Windows. This connects by itself within a minute."];
+    return ["bad", "HourBasket app not found", "Install HourBasket for Windows. This connects by itself within a minute."];
   }
   if (status.connection === "app-closed") {
-    return ["bad", "TimeTrace is not running", "Open TimeTrace to start tracking again."];
+    return ["bad", "HourBasket is not running", "Open HourBasket to start tracking again."];
   }
-  if (status.isPaused) return ["", "Tracking is paused", "Resume it in the TimeTrace app."];
-  if (!hasChosen) return ["", "Not tracking websites yet", "Choose whether TimeTrace may record them."];
+  if (status.isPaused) return ["", "Tracking is paused", "Resume it in the HourBasket app."];
+  if (!hasChosen) return ["", "Not tracking websites yet", "Choose whether HourBasket may record them."];
   if (!track.checked) return ["", "Website tracking is off here", "Browser time is still counted."];
   return ["good", "Tracking websites", ""];
 }

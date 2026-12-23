@@ -1,14 +1,14 @@
-<h1><img src="assets/TimeTrace.png" width="40" alt="" align="top"> TimeTrace</h1>
+<h1><img src="assets/HourBasket.png" width="40" alt="" align="top"> HourBasket</h1>
 
-**Understand where your time goes.** TimeTrace is a screen time tracker for Windows 10 and 11. It shows which apps and websites you actively use, and keeps everything on your own computer.
+**Understand where your time goes.** HourBasket is a screen time tracker for Windows 10 and 11. It shows which apps and websites you actively use, and keeps everything on your own computer.
 
-![The TimeTrace dashboard, with today's total, a chart by hour, and the most used apps and websites](docs/screenshots/dashboard-light.png)
+![The HourBasket dashboard, with today's total, a chart by hour, and the most used apps and websites](docs/screenshots/dashboard-light.png)
 
 *Screenshots show made-up sample data.*
 
 ## Why
 
-A useful answer to "where did today go?" needs three things: a browser and its websites must not be counted twice, time away from the computer must not count, and nobody else should see the result. TimeTrace is built around those three.
+A useful answer to "where did today go?" needs three things: a browser and its websites must not be counted twice, time away from the computer must not count, and nobody else should see the result. HourBasket is built around those three.
 
 ## Features
 
@@ -36,7 +36,7 @@ The installer is **not signed**, so Windows warns about it, and computers with S
 
 ## Privacy
 
-There is no account, no server and no analytics. TimeTrace records app names, program paths, website domains and times. It does not record keystrokes, screenshots, window titles or full web addresses. Read [what is recorded and where](docs/PRIVACY.md).
+There is no account, no server and no analytics. HourBasket records app names, program paths, website domains and times. It does not record keystrokes, screenshots, window titles or full web addresses. Read [what is recorded and where](docs/PRIVACY.md).
 
 ## How it is built
 
@@ -48,7 +48,7 @@ A small tracker runs in the background and writes to a local database. The dashb
 
 ```powershell
 dotnet build
-dotnet test --project tests/TimeTrace.UnitTests
+dotnet test --project tests/HourBasket.UnitTests
 ```
 
 [Development](docs/DEVELOPMENT.md) covers running, packaging and releasing. [Testing](docs/TESTING.md) covers the other tests, which run on real Windows for every push.

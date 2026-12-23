@@ -23,7 +23,7 @@ The desktop tests switch between real windows and compare the saved time with a 
 
 ## Database
 
-`TimeTrace.Benchmarks` fills a database with 365 busy days: 306,315 app and website sessions, far more than most people would create. Measured on a Linux virtual machine on 23 December 2026:
+`HourBasket.Benchmarks` fills a database with 365 busy days: 306,315 app and website sessions, far more than most people would create. Measured on a Linux virtual machine on 23 December 2026:
 
 | Query | First time | Median after that |
 | --- | --- | --- |

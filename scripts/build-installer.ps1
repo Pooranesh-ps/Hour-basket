@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Builds dist\installer\TimeTrace-Setup-<version>.exe. Needs Inno Setup 6.
+Builds dist\installer\HourBasket-Setup-<version>.exe. Needs Inno Setup 6.
 #>
 param([switch]$SkipPublish)
 
@@ -16,7 +16,7 @@ $compiler = @(
 if (-not $compiler) { throw "Inno Setup 6 is not installed. Run: winget install JRSoftware.InnoSetup" }
 
 $version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
-& $compiler /Qp "/DVersion=$version" "$root\installer\TimeTrace.iss"
+& $compiler /Qp "/DVersion=$version" "$root\installer\HourBasket.iss"
 if ($LASTEXITCODE -ne 0) { throw "Building the installer failed." }
 
 # Lets people check that a download is complete and unchanged.

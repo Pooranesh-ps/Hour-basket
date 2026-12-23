@@ -1,17 +1,17 @@
 {
   "manifest_version": 2,
-  "name": "TimeTrace",
+  "name": "HourBasket",
   "version": "0.1.0",
-  "description": "Tells the TimeTrace app on this computer which website is open, so it can show where your browser time goes.",
+  "description": "Tells the HourBasket app on this computer which website is open, so it can show where your browser time goes.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "timetrace@timetrace.local",
+      "id": "hourbasket@hourbasket.local",
       "strict_min_version": "115.0",
       "data_collection_permissions": { "required": ["browsingActivity"] }
     }
   },
   "permissions": ["alarms", "nativeMessaging", "storage", "tabs", "http://127.0.0.1/*"],
   "background": { "scripts": ["background.js"], "persistent": true },
-  "browser_action": { "default_popup": "popup.html", "default_title": "TimeTrace" },
+  "browser_action": { "default_popup": "popup.html", "default_title": "HourBasket" },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
 }

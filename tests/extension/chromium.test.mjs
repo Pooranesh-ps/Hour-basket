@@ -24,7 +24,7 @@ before(async () => {
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
     headless: true,
-    env: { ...process.env, TIMETRACE_DATA: data },
+    env: { ...process.env, HOURBASKET_DATA: data },
     args: [
       `--disable-extensions-except=${extension}`,
       `--load-extension=${extension}`,
