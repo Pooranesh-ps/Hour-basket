@@ -4,30 +4,32 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
+    <UserControl.Resources>
+        <controls:TimelineTemplates x:Key="Templates">
+            <controls:TimelineTemplates.App>
+                <DataTemplate x:DataType="p:TimelineLine">
+                    <Grid ColumnDefinitions="76,3,24,*,Auto" ColumnSpacing="12">
+                        <TextBlock Margin="0,10,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource NumberStyle}" Text="{x:Bind Row.StartText}" VerticalAlignment="Top" />
+                        <Border Grid.Column="1" Margin="{x:Bind controls:TimelineTemplates.GetBarMargin(IsLast, 8)}" Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <controls:AppIcon Grid.Column="2" Margin="0,8" VerticalAlignment="Top" Path="{x:Bind Row.App.ExecutablePath}" />
+                        <TextBlock Grid.Column="3" Margin="0,10" Text="{x:Bind Row.App.DisplayName}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <TextBlock Grid.Column="4" Style="{StaticResource NumberStyle}" Text="{x:Bind Row.DurationText}" />
+                    </Grid>
+                </DataTemplate>
+            </controls:TimelineTemplates.App>
+            <controls:TimelineTemplates.Website>
+                <DataTemplate x:DataType="p:TimelineLine">
+                    <Grid ColumnDefinitions="76,3,24,*,Auto" ColumnSpacing="12">
+                        <Border Grid.Column="1" Margin="{x:Bind controls:TimelineTemplates.GetBarMargin(IsLast, 0)}" Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                        <TextBlock Grid.Column="3" Margin="0,0,0,8" Style="{StaticResource MutedCaptionStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                            <Run Text="{x:Bind Site.StartText}" /><Run Text="  " /><Run Text="{x:Bind Site.Domain}" />
+                        </TextBlock>
+                        <TextBlock Grid.Column="4" Margin="0,0,0,8" Style="{StaticResource MutedCaptionStyle}" Text="{x:Bind Site.DurationText}" />
+                    </Grid>
+                </DataTemplate>
+            </controls:TimelineTemplates.Website>
+        </controls:TimelineTemplates>
+    </UserControl.Resources>
     <!-- Only builds the rows that can be seen, so a long list opens as fast as a short one. -->
-    <ItemsRepeater x:Name="Rows">
-        <ItemsRepeater.ItemTemplate>
-            <DataTemplate x:DataType="p:TimelineRow">
-                <Grid ColumnDefinitions="76,3,Auto,*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto">
-                    <TextBlock Margin="0,10,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource NumberStyle}" Text="{x:Bind StartText}" VerticalAlignment="Top" />
-                    <Border Grid.RowSpan="2" Grid.Column="1" Margin="0,8" Background="{ThemeResource AccentFillColorDefaultBrush}" CornerRadius="1.5" />
-                    <controls:AppIcon Grid.Column="2" Margin="0,8" VerticalAlignment="Top" Path="{x:Bind App.ExecutablePath}" />
-                    <TextBlock Grid.Column="3" Margin="0,10" Text="{x:Bind App.DisplayName}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                    <TextBlock Grid.Column="4" Style="{StaticResource NumberStyle}" Text="{x:Bind DurationText}" />
-                    <ItemsControl IsTabStop="False" Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="2" ItemsSource="{x:Bind Websites}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="p:TimelineSite">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="0,0,0,8">
-                                    <TextBlock Style="{StaticResource MutedCaptionStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
-                                        <Run Text="{x:Bind StartText}" /><Run Text="  " /><Run Text="{x:Bind Domain}" />
-                                    </TextBlock>
-                                    <TextBlock Grid.Column="1" Style="{StaticResource MutedCaptionStyle}" Text="{x:Bind DurationText}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Grid>
-            </DataTemplate>
-        </ItemsRepeater.ItemTemplate>
-    </ItemsRepeater>
+    <ItemsRepeater x:Name="Rows" ItemTemplate="{StaticResource Templates}" />
 </UserControl>

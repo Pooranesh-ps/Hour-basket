@@ -43,6 +43,18 @@ public sealed record TimelineSite(string Domain, DateTime Start, TimeSpan Durati
     public string DurationText => Display.Duration(Duration);
 }
 
+/// <summary>One line of a timeline: a use of an app, or a website that was open during it.</summary>
+/// <param name="IsLast">Whether the next line is about another use.</param>
+public sealed record TimelineLine(TimelineRow Row, TimelineSite? Site, bool IsLast)
+{
+    public static List<TimelineLine> From(IReadOnlyList<TimelineRow> rows) =>
+    [
+        .. rows.SelectMany(row => row.Websites
+            .Select((site, i) => new TimelineLine(row, site, i == row.Websites.Count - 1))
+            .Prepend(new TimelineLine(row, null, row.Websites.Count == 0))),
+    ];
+}
+
 /// <summary>A name with its time and its share of a total.</summary>
 /// <param name="Share">From 0 to 1.</param>
 public sealed record UsageRow(string Name, AppIdentity App, string? Domain, TimeSpan Duration, double Share)
