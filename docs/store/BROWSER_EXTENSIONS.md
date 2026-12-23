@@ -51,4 +51,9 @@ Firefox shows the same from the manifest, which declares `browsingActivity`.
 
 ## Pictures
 
-Chrome asks for screenshots of 1280 x 800 or 640 x 400 and a small tile of 440 x 280. These are not made yet.
+| Picture | File |
+| --- | --- |
+| Screenshot, 1280 x 800 | [extension-1280x800.png](extension-1280x800.png) |
+| Small tile, 440 x 280 | [chrome-tile-440x280.png](chrome-tile-440x280.png) |
+
+`SCREENSHOTS=<folder> npm test` in `tests/extension` takes the screenshot again, and `scripts/make-icons.py` draws the tile.

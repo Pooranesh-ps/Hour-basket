@@ -41,6 +41,7 @@ after(async () => {
 
 test("asks first, and reports no website before it is allowed", async () => {
   const welcome = await waitFor(() => context.pages().find((page) => page.url().endsWith("/welcome.html")), "the question");
+  await welcome.setViewportSize({ width: 1280, height: 800 }); // What the Chrome Web Store asks for.
   if (process.env.SCREENSHOTS) await welcome.screenshot({ path: path.join(process.env.SCREENSHOTS, "extension-welcome.png") });
   await first.goto(url("before.example"));
   await first.bringToFront();

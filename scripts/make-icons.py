@@ -44,5 +44,9 @@ icons.mkdir(parents=True, exist_ok=True)
 for size in (16, 32, 48, 128):
     draw(size).save(icons / f"{size}.png")
 
-# The picture for the Microsoft Store listing.
+# Pictures for the listings: the tile for the Microsoft Store and the small one for the Chrome Web Store.
 draw(300).save(ROOT / "docs/store/app-tile-300.png")
+promotion = Image.new("RGB", (440, 280), "#E6F2F1")
+tile = draw(160)
+promotion.paste(tile, (140, 60), tile)
+promotion.save(ROOT / "docs/store/chrome-tile-440x280.png")
