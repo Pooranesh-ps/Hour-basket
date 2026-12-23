@@ -141,6 +141,7 @@ public sealed class BrowserTests : DesktopTest
             async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null,
             "the extension to connect");
         Assert.Equal([process], status.ConnectedBrowsers);
+        Console.WriteLine($"Measured {process} connected {(Process.GetProcessesByName("TimeTrace.BrowserHost").Length > 0 ? "through the browser host" : "directly")}");
         await AllowTrackingAsync(window);
 
         var clock = Stopwatch.StartNew();
