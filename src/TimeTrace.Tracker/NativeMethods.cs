@@ -41,6 +41,25 @@ internal static unsafe partial class NativeMethods
     public const uint TrackReturnCommand = 0x0100;
     public const uint TrackRightButton = 0x0002;
 
+    public const int ProcessPowerThrottling = 4;
+    public const uint PowerThrottlingExecutionSpeed = 1;
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PowerThrottlingState
+    {
+        public uint Version;
+        public uint ControlMask;
+        public uint StateMask;
+    }
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetProcessInformation(
+        nint process, int informationClass, PowerThrottlingState* information, uint size);
+
+    [LibraryImport("kernel32.dll")]
+    public static partial nint GetCurrentProcess();
+
     [StructLayout(LayoutKind.Sequential)]
     public struct WindowClass
     {

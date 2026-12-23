@@ -3,7 +3,16 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>TimeTrace.BrowserHost</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Compiled ahead of time, so no .NET runtime or compiler has to be loaded into memory. -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <!-- One runs for each open browser, all day. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
   </PropertyGroup>
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../TimeTrace.Core/TimeTrace.Core.csproj" />
   </ItemGroup>

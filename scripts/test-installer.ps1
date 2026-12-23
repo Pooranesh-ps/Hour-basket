@@ -22,7 +22,10 @@ function Assert($condition, $what) {
 }
 
 function Install {
-    $process = Start-Process $setup.FullName "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=startup", "/LOG=$env:TEMP\timetrace-setup.log" -Wait -PassThru
+    $process = Start-Process $setup.FullName "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/TASKS=startup", "/LOG=$env:TEMP\timetrace-setup.log" -PassThru
+    # Not -Wait: that would also wait for the tracker, which an update starts again.
+    $null = $process.Handle
+    if (-not $process.WaitForExit(120000)) { Assert $false "the installer finished in time" }
     if ($process.ExitCode -ne 0) { Get-Content "$env:TEMP\timetrace-setup.log" -Tail 40 }
     Assert ($process.ExitCode -eq 0) "the installer finished"
 }

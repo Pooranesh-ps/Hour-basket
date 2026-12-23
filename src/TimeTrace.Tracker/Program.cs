@@ -19,6 +19,7 @@ if (!isFirst)
     return;
 }
 
+Efficiency.Enable();
 Directory.CreateDirectory(paths.DataFolder);
 var log = new Log(paths.LogPath);
 try

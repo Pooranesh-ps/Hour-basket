@@ -6,6 +6,9 @@
     <ApplicationIcon>../../assets/TimeTrace.ico</ApplicationIcon>
     <AssemblyTitle>TimeTrace tracker</AssemblyTitle>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Compiled ahead of time, so no .NET runtime or compiler has to be loaded into memory. -->
+    <PublishAot>true</PublishAot>
+    <OptimizationPreference>Size</OptimizationPreference>
     <!-- Smaller memory use matters more here than throughput: it runs all day and does little. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <UseSystemResourceKeys>true</UseSystemResourceKeys>

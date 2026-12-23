@@ -8,10 +8,10 @@ $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
 if (Test-Path $Output) { Remove-Item $Output -Recurse -Force }
 
-# All three programs share one folder, and so one copy of .NET.
+# Compiled ahead of time: small programs that start fast and need no .NET runtime.
 foreach ($project in "TimeTrace.App", "TimeTrace.Tracker", "TimeTrace.BrowserBridge") {
     dotnet publish "$root\src\$project" --configuration Release --runtime win-x64 --self-contained `
-        --output $Output -p:DebugType=none -p:PublishReadyToRun=true
+        --output $Output -p:DebugType=none -p:CopyOutputSymbolsToPublishDirectory=false
     if ($LASTEXITCODE -ne 0) { throw "Publishing $project failed." }
 }
 
