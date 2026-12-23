@@ -24,7 +24,20 @@ internal sealed class FirefoxDriver : IDisposable
             ["browserName"] = "firefox",
             ["moz:firefoxOptions"] = options,
         };
-        var created = await SendAsync("session", new { capabilities = new { alwaysMatch = capabilities } });
+        var request = new { capabilities = new { alwaysMatch = capabilities } };
+        JsonElement created;
+        try
+        {
+            created = await SendAsync("session", request);
+        }
+        catch (Xunit.Sdk.XunitException problem) when (problem.Message.Contains("closed with status 0", StringComparison.Ordinal))
+        {
+            // Firefox starts itself again after it finished an update of its own.
+            Console.WriteLine($"Firefox closed at its start and is tried once more. {problem.Message}");
+            await Task.Delay(5000);
+            created = await SendAsync("session", request);
+        }
+
         _session = created.GetProperty("sessionId").GetString();
         await SendAsync($"session/{_session}/moz/addon/install", new { path = extension, temporary = true });
     }

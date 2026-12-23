@@ -2,16 +2,17 @@ using System.Globalization;
 using HourBasket.App.Services;
 using HourBasket.Core;
 using Microsoft.UI.Xaml;
-using Microsoft.Windows.AppLifecycle;
 
 namespace HourBasket.App;
 
 public partial class App : Application
 {
+    private readonly SingleWindow _single;
     private MainWindow? _window;
 
-    public App()
+    internal App(SingleWindow single)
     {
+        _single = single;
         UnhandledException += (_, args) => Program.Log.Error("The dashboard had to close.", args.Exception);
         InitializeComponent();
         Session = new AppSession(AppPaths.ForCurrentUser());
@@ -41,13 +42,12 @@ public partial class App : Application
         }
 
         _window = new MainWindow();
-        _window.Closed += (_, _) =>
-        {
-            // Closing takes a moment. Opened again in that time, the app would only call this window and quit.
-            AppInstance.GetCurrent().UnregisterKey();
-            Session.Dispose();
-        };
-        AppInstance.GetCurrent().Activated += (_, _) => _window.DispatcherQueue.TryEnqueue(_window.BringToFront);
+
+        // Closing takes a moment. Opened again in that time, the app would only call this window and quit.
+        // The database stays open until the process ends, because a page can still be reading from it.
+        _window.Closed += (_, _) => _single.Dispose();
+        var queue = _window.DispatcherQueue;
+        _single.OnCalled(() => queue.TryEnqueue(_window.BringToFront));
         _window.Activate();
     }
 

@@ -42,6 +42,15 @@ jobs:
         run: |
           $dumps = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\HourBasket.exe"
           New-Item $dumps -Force | Out-Null
+          Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting" Disabled 0 -Type DWord
+          $file = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\HourBasket.exe"
+          $exit = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\HourBasket.exe"
+          New-Item $file, $exit -Force | Out-Null
+          Set-ItemProperty $file GlobalFlag 0x200 -Type DWord
+          Set-ItemProperty $exit ReportingMode 2 -Type DWord
+          Set-ItemProperty $exit IgnoreSelfExits 1 -Type DWord
+          Set-ItemProperty $exit LocalDumpFolder C:\dumps
+          Set-ItemProperty $exit DumpType 2 -Type DWord
           Set-ItemProperty $dumps DumpFolder C:\dumps
           Set-ItemProperty $dumps DumpType 2 -Type DWord
           Set-ItemProperty $dumps DumpCount 10 -Type DWord
@@ -62,7 +71,7 @@ jobs:
               } else {
                 $null = $app.CloseMainWindow()
                 if (-not $app.WaitForExit(8000)) { "Lane ${lane}: did not close"; $app.Kill() }
-                elseif ($app.ExitCode) { "Lane ${lane}: ended with $($app.ExitCode.ToString('X')) when closed" }
+                elseif ($app.ExitCode) { "Lane ${lane}: start $starts, after $([math]::Round($clock.Elapsed.TotalSeconds)) s: ended with $($app.ExitCode.ToString('X')) when closed"; Get-Content "$data\*.log" -ErrorAction SilentlyContinue }
               }
             }
             "Lane ${lane}: $starts starts, $closed closed by themselves"
@@ -72,10 +81,10 @@ jobs:
         if: always()
         run: |
           Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-          Get-ChildItem C:\dumps -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Get-ChildItem C:\dumps -Recurse -File -ErrorAction SilentlyContinue | Format-Table FullName, Length
           $kind = $env:RUNNER_ARCH.ToLowerInvariant()
           $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\$kind\cdb.exe"
-          foreach ($dump in Get-ChildItem C:\dumps -Filter *.dmp -ErrorAction SilentlyContinue | Select-Object -First 2) {
+          foreach ($dump in Get-ChildItem C:\dumps -Recurse -Filter HourBasket*.dmp -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 3) {
             & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols;$PWD\dist\app" -c ".exr -1; !analyze -v; ~*k 40; q" | Select-Object -Last 330
           }
           exit 0

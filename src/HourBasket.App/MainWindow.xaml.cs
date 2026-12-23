@@ -18,6 +18,7 @@ public sealed partial class MainWindow : Window
     private readonly AppSession _session = App.Current.Session;
     private readonly DispatcherTimer _refreshTimer = new() { Interval = RefreshInterval };
     private bool _isRefreshing;
+    private bool _isClosed;
 
     public MainWindow()
     {
@@ -31,6 +32,7 @@ public sealed partial class MainWindow : Window
         _session.StatusChanged += UpdateStatus;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _refreshTimer.Stop();
             _session.StatusChanged -= UpdateStatus;
         };
@@ -104,7 +106,7 @@ public sealed partial class MainWindow : Window
         try
         {
             await _session.SaveTrackerAsync();
-            if (ContentFrame.Content is IRefreshable page)
+            if (!_isClosed && ContentFrame.Content is IRefreshable page)
             {
                 await page.RefreshAsync();
             }
