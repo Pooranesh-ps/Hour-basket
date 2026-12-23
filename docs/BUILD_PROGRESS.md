@@ -34,12 +34,14 @@ Updated 24 December 2026.
 
 Last full run: 137 unit tests, 4 Windows API tests, 34 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped, because Windows hides notifications during the first hour of a new account. In a separate trial with the clock moved, a picture of the screen showed the reminder.
 
-On Windows 11, 30 of 33 desktop tests passed in the last run there. One failure was the dashboard not opening, which is fixed since. The other two were in Firefox: it closed itself once at its start, and a test video did not pause. The run was not repeated after the fixes.
+On Windows 11, 30 of 33 desktop tests passed in the last complete run. The three failures were tried again there after fixes: opening the dashboard and the video in Firefox now pass. The third, websites in Firefox, failed for another reason: Firefox was updating itself, and was recorded under a random name. That is fixed too, with a test on Windows Server 2025, but not tried again with a real Firefox update.
 
 The Store package passed all its checks. After an update that the test forced, Windows did not start the tracker again. Opening HourBasket does.
 
 ## Bugs found and fixed
 
+- An app that updates itself while it runs, such as Firefox, was recorded under the random name its old file gets.
+- The lists of apps showed empty boxes in place of the icons, since websites got their letters. Pictures for the Store showed it, no test did.
 - An update turned "Start with Windows" on again for someone who had turned it off in Settings.
 - The dashboard sometimes did not open. The Windows App SDK's check for an open window failed with 0x8000FFFF when another copy started or closed at the same moment. HourBasket now has its own small check.
 - Opened again right after closing it, the dashboard could end up with no window at all.

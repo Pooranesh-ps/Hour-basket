@@ -58,7 +58,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 2. **Open a free developer account** at [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com), which checks an ID, and reserve the name "HourBasket".
 3. **Choose a public address for the privacy policy.** [PRIVACY.md](PRIVACY.md) is the text. The repository is private, so it needs another place.
 4. **Publish the extensions.** Edge Add-ons and Firefox Add-ons are free. The Chrome Web Store asks a registration fee once.
-5. **Submit.** [MSIX.md](MSIX.md#before-submitting) lists the steps and what has to be filled in.
+5. **Submit.** [MSIX.md](MSIX.md#before-submitting) lists the steps and what has to be filled in. The texts and pictures are drafted for the [Microsoft Store](store/MICROSOFT_STORE.md) and the [extension stores](store/BROWSER_EXTENSIONS.md).
 
 If the Store refuses the name, it appears in the project names, the manifests and the texts. A search for `HourBasket`, `hourbasket` and `HOURBASKET` finds every place.
 

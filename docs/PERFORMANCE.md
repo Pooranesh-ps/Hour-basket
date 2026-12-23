@@ -32,7 +32,7 @@ In 45 minutes and 538 changes, on 2 processors and with 1.9 GB of memory free, t
 | Browser host, one for each browser | 16 ms in 8 minutes | 3.9 MB | 8.1 MB |
 | Dashboard, open on Today for 10 s | 0.00% of all cores | 62 to 64 MB | 132 to 136 MB |
 
-The dashboard showed its first chart 0.5 to 0.6 s after it was started, over three starts. It gives everything back when it is closed. A day with 1,500 entries opened in 0.3 s.
+The dashboard showed its first chart 0.5 to 0.6 s after it was started, over three starts. On Windows 11 it used 76 MB after 30 seconds and 73 MB after 4 minutes, so it does not grow while it is open. It gives everything back when it is closed. A day with 1,500 entries opened in 0.3 s.
 
 Working set includes memory shared with other programs. Private memory is what the program adds.
 

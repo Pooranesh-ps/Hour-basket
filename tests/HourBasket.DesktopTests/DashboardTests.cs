@@ -91,6 +91,40 @@ public sealed class DashboardTests : DashboardTest
         await CaptureAsync(window, $"history-{theme.ToString().ToLowerInvariant()}");
     }
 
+    /// <summary>The pages have a widest size and stay in the middle of a larger window.</summary>
+    [Fact]
+    public async Task Pages_stay_in_the_middle_of_a_wide_window()
+    {
+        const int PageWidth = 1080;
+        var window = await OpenAsync(sample: true, AppTheme.Light);
+        window.Patterns.Transform.Pattern.Move(0, 0);
+        window.Patterns.Transform.Pattern.Resize(1600, 900);
+        var wrong = new List<string>();
+        foreach (var (title, heading, text) in new[]
+        {
+            ("Dashboard", "Today", "By hour"),
+            ("Timeline", "Timeline", "Show sessions under 30 seconds"),
+            ("Reports", "Reports", "Daily average"),
+            ("Dashboard", "Today", "By hour"),
+        })
+        {
+            Select(window, title);
+            await WaitForTextAsync(window, text);
+            await Task.Delay(1500, TestContext.Current.CancellationToken);
+            var menu = (await FindAsync(window, "Reports", ControlType.ListItem)).BoundingRectangle;
+            var headings = window.FindAllDescendants(c => c.ByControlType(ControlType.Text).And(c.ByName(heading)));
+            var left = headings.Max(h => h.BoundingRectangle.Left);
+            var expected = (menu.Right + window.BoundingRectangle.Right - PageWidth) / 2;
+            Console.WriteLine($"Measured {title}: starts at {left}, expected about {expected}, window {window.BoundingRectangle}");
+            if (Math.Abs(left - expected) > 20)
+            {
+                wrong.Add($"{title} starts at {left} instead of {expected}");
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
     /// <summary>For the Store page, which needs larger pictures. Only runs when asked for.</summary>
     [Fact(Explicit = true)]
     public async Task Pictures_for_the_store()
