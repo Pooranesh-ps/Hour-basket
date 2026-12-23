@@ -34,7 +34,7 @@ function Remove-Trial {
 $certificate = New-SelfSignedCertificate -Type Custom -Subject "CN=TimeTrace Trial" -KeyUsage DigitalSignature `
     -CertStoreLocation Cert:\CurrentUser\My -TextExtension "2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}"
 $file = "$env:TEMP\trial.cer"
-Export-Certificate $certificate -FilePath $file | Out-Null
+[IO.File]::WriteAllBytes($file, $certificate.RawData)
 Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 $build = "$root\scripts\build-msix.ps1"
