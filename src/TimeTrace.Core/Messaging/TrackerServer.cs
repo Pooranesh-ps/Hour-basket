@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Net;
 using System.Text.Json;
 
 namespace TimeTrace.Core.Messaging;
@@ -7,6 +8,9 @@ namespace TimeTrace.Core.Messaging;
 public interface ITrackerRequestHandler
 {
     void OnConnected(int connectionId, NamedPipeServerStream pipe);
+
+    /// <param name="client">The browser's side of a direct connection.</param>
+    void OnBrowserConnected(int connectionId, IPEndPoint client);
 
     Task<TrackerStatus> HandleAsync(int connectionId, TrackerRequest request);
 

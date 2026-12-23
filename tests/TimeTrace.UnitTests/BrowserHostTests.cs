@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO.Pipelines;
 using System.IO.Pipes;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using TimeTrace.BrowserBridge;
@@ -160,6 +161,10 @@ public sealed class BrowserHostTests : IAsyncDisposable
         public TaskCompletionSource Disconnected { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public void OnConnected(int connectionId, NamedPipeServerStream pipe)
+        {
+        }
+
+        public void OnBrowserConnected(int connectionId, IPEndPoint client)
         {
         }
 

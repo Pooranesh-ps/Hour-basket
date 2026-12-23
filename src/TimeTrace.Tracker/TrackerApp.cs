@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Net;
 using TimeTrace.Core;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
@@ -80,6 +81,14 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
     {
         if (NativeMethods.GetNamedPipeClientProcessId(pipe.SafePipeHandle.DangerousGetHandle(), out var client)
             && BrowserIdentity.Find(client) is { } browser)
+        {
+            _window.Post(() => _browsers.Connect(connectionId, browser));
+        }
+    }
+
+    public void OnBrowserConnected(int connectionId, IPEndPoint client)
+    {
+        if (BrowserIdentity.Find(client) is { } browser)
         {
             _window.Post(() => _browsers.Connect(connectionId, browser));
         }

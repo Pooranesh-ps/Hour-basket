@@ -44,6 +44,16 @@ try
         using var app = new TrackerApp(database, log);
         var server = new TrackerServer(paths.PipeName, app);
         server.Start();
+        if (PackageIdentity.FamilyName is not null)
+        {
+            var sockets = new BrowserSocketServer(app, BrowserSocketServer.DefaultPorts);
+            sockets.Start();
+            if (sockets.Port is null)
+            {
+                log.Error("Browsers can't connect, because other programs use every port.");
+            }
+        }
+
         app.Run();
 
         // The loop has ended, so nothing can answer requests any more. Closing the process ends them.

@@ -70,6 +70,21 @@ internal static unsafe partial class NativeMethods
     public static partial nint GetCurrentProcess();
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct TcpRow
+    {
+        public uint State;
+        public uint LocalAddress;
+        public uint LocalPort;
+        public uint RemoteAddress;
+        public uint RemotePort;
+        public uint ProcessId;
+    }
+
+    [LibraryImport("iphlpapi.dll")]
+    public static partial uint GetExtendedTcpTable(
+        byte* table, ref uint size, [MarshalAs(UnmanagedType.Bool)] bool isSorted, uint family, int kind, uint reserved);
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct WindowClass
     {
         public uint Style;
