@@ -207,11 +207,15 @@ public sealed class AccessibilityTests : DashboardTest
 
             Select(window, page);
             await Task.Delay(1500, TestContext.Current.CancellationToken);
-            await CaptureAsync(window, $"{name}-{page.ToLowerInvariant()}");
             var frame = window.BoundingRectangle;
+            Mouse.MoveTo(new Point(frame.X + (frame.Width / 2), frame.Y + 10)); // Off the page, so it shows no tooltips.
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            await CaptureAsync(window, $"{name}-{page.ToLowerInvariant()}");
+            var tips = window.FindAllDescendants(c => c.ByControlType(ControlType.ToolTip))
+                .Select(tip => tip.Properties.Name.ValueOrDefault).ToHashSet();
             var items = window.FindAllDescendants(c => c.ByControlType(ControlType.Text).Or(c.ByControlType(ControlType.Button))
                     .Or(c.ByControlType(ControlType.ComboBox)).Or(c.ByControlType(ControlType.CheckBox)).Or(c.ByControlType(ControlType.Edit)))
-                .Select(Read).Where(item => item.Name.Length > 0 && !item.IsOffscreen).ToList();
+                .Select(Read).Where(item => item.Name.Length > 0 && !tips.Contains(item.Name) && !item.IsOffscreen).ToList();
             foreach (var item in items)
             {
                 if (item.Bounds.Left < frame.Left || item.Bounds.Right > frame.Right)

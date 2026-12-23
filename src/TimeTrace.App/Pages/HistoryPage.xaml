@@ -5,7 +5,7 @@
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
     <ScrollViewer Style="{StaticResource PageScrollerStyle}">
-        <StackPanel MaxWidth="1080" Spacing="20">
+        <StackPanel MaxWidth="1080" Margin="{StaticResource PageMargin}" Spacing="20">
             <StackPanel Orientation="Horizontal" Spacing="14">
                 <controls:AppIcon x:Name="Icon" Width="32" Height="32" />
                 <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />

@@ -27,7 +27,7 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Grid x:Name="Layout" MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+        <Grid x:Name="Layout" MaxWidth="1080" Margin="{StaticResource PageMargin}" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
             <StackPanel x:Name="Total" Margin="0,0,0,8">
                 <TextBlock Style="{StaticResource PageTitleStyle}" Text="Today" />
                 <TextBlock x:Name="TotalText" Margin="-3,8,0,0" AutomationProperties.AutomationId="TotalToday" FontSize="60" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />

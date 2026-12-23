@@ -22,7 +22,7 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <Grid MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
+        <Grid MaxWidth="1080" Margin="{StaticResource PageMargin}" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
             <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
                 <TextBlock Style="{StaticResource PageTitleStyle}" Text="Reports" />
                 <DropDownButton x:Name="Export" Grid.Column="1" Content="Export">

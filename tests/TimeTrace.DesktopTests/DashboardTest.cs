@@ -58,6 +58,7 @@ public abstract class DashboardTest : DesktopTest
             }
         }
 
+        await DismissNotificationsAsync();
         return await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
     }
 
@@ -70,4 +71,16 @@ public abstract class DashboardTest : DesktopTest
                 return w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace";
             },
             "the dashboard");
+
+    /// <summary>Notifications from Windows and other programs cover part of the screen.</summary>
+    private protected async Task DismissNotificationsAsync()
+    {
+        foreach (var popup in _automation.GetDesktop().FindAllChildren(c => c.ByName("New notification")))
+        {
+            var parts = popup.FindAllDescendants();
+            Console.WriteLine($"Measured a notification: {string.Join(" | ", parts.Select(p => $"{p.Properties.Name.ValueOrDefault} ({p.Properties.AutomationId.ValueOrDefault})"))}");
+            parts.FirstOrDefault(p => p.Properties.AutomationId.ValueOrDefault == "DismissButton")?.AsButton().Invoke();
+            await Task.Delay(1000, TestContext.Current.CancellationToken);
+        }
+    }
 }

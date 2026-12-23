@@ -16,8 +16,9 @@
             <Color x:Key="SystemAccentColorLight2">#5CC4BD</Color>
             <Color x:Key="SystemAccentColorLight3">#93DBD6</Color>
 
+            <!-- For the content of a page. As padding of the scroller, it would cut the content off above the window's edge. -->
+            <Thickness x:Key="PageMargin">40,24,40,40</Thickness>
             <Style x:Key="PageScrollerStyle" TargetType="ScrollViewer">
-                <Setter Property="Padding" Value="40,24,40,40" />
                 <Setter Property="HorizontalScrollMode" Value="Disabled" />
             </Style>
             <Style x:Key="PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">

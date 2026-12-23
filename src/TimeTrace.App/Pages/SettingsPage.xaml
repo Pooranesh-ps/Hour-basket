@@ -5,7 +5,7 @@
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
     <ScrollViewer Style="{StaticResource PageScrollerStyle}">
-        <StackPanel MaxWidth="760" Spacing="12">
+        <StackPanel MaxWidth="760" Margin="{StaticResource PageMargin}" Spacing="12">
             <TextBlock Margin="0,0,0,8" Style="{StaticResource PageTitleStyle}" Text="Settings" />
 
             <TextBlock Margin="0" Style="{StaticResource SectionTitleStyle}" Text="Tracking" />

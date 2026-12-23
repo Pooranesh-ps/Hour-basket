@@ -359,18 +359,6 @@ public sealed class DashboardTests : DashboardTest
         }
     }
 
-    /// <summary>Notifications from Windows and other programs appear on top of the tray icons.</summary>
-    private async Task DismissNotificationsAsync()
-    {
-        foreach (var popup in _automation.GetDesktop().FindAllChildren(c => c.ByName("New notification")))
-        {
-            var parts = popup.FindAllDescendants();
-            Console.WriteLine($"Measured a notification: {string.Join(" | ", parts.Select(p => $"{p.Properties.Name.ValueOrDefault} ({p.Properties.AutomationId.ValueOrDefault})"))}");
-            parts.FirstOrDefault(p => p.Properties.AutomationId.ValueOrDefault == "DismissButton")?.AsButton().Invoke();
-            await Task.Delay(1000, TestContext.Current.CancellationToken);
-        }
-    }
-
     /// <summary>
     /// Windows hides new icons behind an arrow in the taskbar.
     /// Leaves out the dashboard's own button in the taskbar, which has the same name.
