@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using TimeTrace.Core;
 
 namespace TimeTrace.Tracking;
@@ -63,9 +64,23 @@ public static class ProcessResolver
 
         try
         {
-            var buffer = new char[MaxPathLength];
-            var size = (uint)buffer.Length;
-            fixed (char* path = buffer)
+            // Nearly every path fits here. The longest that Windows allows takes 64 KB.
+            const int UsualLength = 1024;
+            var usual = stackalloc char[UsualLength];
+            var size = (uint)UsualLength;
+            if (NativeMethods.QueryFullProcessImageName(process, 0, usual, ref size))
+            {
+                return new string(usual, 0, (int)size);
+            }
+
+            const int InsufficientBuffer = 122;
+            if (Marshal.GetLastPInvokeError() != InsufficientBuffer)
+            {
+                return null;
+            }
+
+            size = MaxPathLength;
+            fixed (char* path = new char[MaxPathLength])
             {
                 return NativeMethods.QueryFullProcessImageName(process, 0, path, ref size)
                     ? new string(path, 0, (int)size)

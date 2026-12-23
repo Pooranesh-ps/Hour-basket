@@ -32,6 +32,9 @@ internal sealed unsafe class TrayIcon : IDisposable
 
     public event Action? QuitRequested;
 
+    /// <summary>The user selected the last notification.</summary>
+    public event Action? NotificationSelected;
+
     /// <summary>Shows the icon. It has to be shown again when the taskbar restarts.</summary>
     public void Add() => Notify(NativeMethods.NotifyAdd);
 
@@ -44,12 +47,30 @@ internal sealed unsafe class TrayIcon : IDisposable
         }
     }
 
+    /// <summary>Whether a full-screen app or a presentation is open.</summary>
+    public static bool IsUserBusy() =>
+        NativeMethods.SHQueryUserNotificationState(out var state) >= 0
+        && state is >= NativeMethods.UserBusy and <= NativeMethods.UserPresenting;
+
+    /// <summary>Shows a silent Windows notification, which Do Not Disturb holds back.</summary>
+    public void ShowNotification(string title, string text)
+    {
+        var data = CreateData(NativeMethods.NotifyFlagInfo);
+        Copy(title, data.InfoTitle, 64);
+        Copy(text, data.Info, 256);
+        data.InfoFlags = NativeMethods.InfoUserIcon | NativeMethods.InfoNoSound | NativeMethods.InfoRespectQuietTime;
+        NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data);
+    }
+
     public void OnCallback(nint lParam, bool isPaused)
     {
         switch ((uint)lParam & 0xFFFF)
         {
             case NativeMethods.WmLeftButtonUp:
                 OpenRequested?.Invoke();
+                break;
+            case NativeMethods.BalloonClicked:
+                NotificationSelected?.Invoke();
                 break;
             case NativeMethods.WmRightButtonUp or NativeMethods.WmContextMenu:
                 ShowMenu(isPaused);
@@ -102,18 +123,23 @@ internal sealed unsafe class TrayIcon : IDisposable
 
     private void Notify(uint action)
     {
-        var data = new NativeMethods.NotifyIconData
-        {
-            Size = (uint)sizeof(NativeMethods.NotifyIconData),
-            Window = _window,
-            Id = IconId,
-            Flags = NativeMethods.NotifyFlagMessage | NativeMethods.NotifyFlagIcon | NativeMethods.NotifyFlagTip,
-            CallbackMessage = CallbackMessage,
-            Icon = _icon,
-        };
-
-        // The buffer holds 128 characters including the zero at the end.
-        _tip.AsSpan(0, Math.Min(_tip.Length, 127)).CopyTo(new Span<char>(data.Tip, 128));
+        var data = CreateData(
+            NativeMethods.NotifyFlagMessage | NativeMethods.NotifyFlagIcon | NativeMethods.NotifyFlagTip);
+        Copy(_tip, data.Tip, 128);
         NativeMethods.Shell_NotifyIconW(action, &data);
     }
+
+    private NativeMethods.NotifyIconData CreateData(uint flags) => new()
+    {
+        Size = (uint)sizeof(NativeMethods.NotifyIconData),
+        Window = _window,
+        Id = IconId,
+        Flags = flags,
+        CallbackMessage = CallbackMessage,
+        Icon = _icon,
+    };
+
+    /// <param name="size">The size of the buffer, including the zero at the end.</param>
+    private static void Copy(string text, char* buffer, int size) =>
+        text.AsSpan(0, Math.Min(text.Length, size - 1)).CopyTo(new Span<char>(buffer, size));
 }

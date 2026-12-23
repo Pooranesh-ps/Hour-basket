@@ -4,17 +4,14 @@ using TimeTrace.App.Services;
 
 namespace TimeTrace.App.Controls;
 
-/// <summary>An app's icon, or a globe for a website.</summary>
+/// <summary>An app's icon, or the first letter of a website. Fetching website icons would need the internet.</summary>
 public sealed partial class AppIcon : UserControl
 {
     public static readonly DependencyProperty PathProperty = DependencyProperty.Register(
         nameof(Path), typeof(string), typeof(AppIcon), new PropertyMetadata(null, OnChanged));
 
-    public static readonly DependencyProperty IsWebsiteProperty = DependencyProperty.Register(
-        nameof(IsWebsite), typeof(bool), typeof(AppIcon), new PropertyMetadata(false, OnChanged));
-
-    private const string AppGlyph = "\uECAA";
-    private const string WebsiteGlyph = "\uE774";
+    public static readonly DependencyProperty DomainProperty = DependencyProperty.Register(
+        nameof(Domain), typeof(string), typeof(AppIcon), new PropertyMetadata(null, OnChanged));
 
     public AppIcon() => InitializeComponent();
 
@@ -24,10 +21,11 @@ public sealed partial class AppIcon : UserControl
         set => SetValue(PathProperty, value);
     }
 
-    public bool IsWebsite
+    /// <summary>The website, or null for an app.</summary>
+    public string? Domain
     {
-        get => (bool)GetValue(IsWebsiteProperty);
-        set => SetValue(IsWebsiteProperty, value);
+        get => (string?)GetValue(DomainProperty);
+        set => SetValue(DomainProperty, value);
     }
 
     private static async void OnChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
@@ -35,15 +33,16 @@ public sealed partial class AppIcon : UserControl
 
     private async Task LoadAsync()
     {
-        var path = IsWebsite ? null : Path;
-        Fallback.Glyph = IsWebsite ? WebsiteGlyph : AppGlyph;
+        Tile.Visibility = Domain is null ? Visibility.Collapsed : Visibility.Visible;
+        Letter.Text = Domain is [var first, ..] ? char.ToUpperInvariant(first).ToString() : "";
+        var path = Domain is null ? Path : null;
         var icon = path is null ? null : await IconCache.GetAsync(path);
 
         // Lists reuse rows, so this one may show another app by now.
-        if (path == (IsWebsite ? null : Path))
+        if (path == (Domain is null ? Path : null))
         {
             Picture.Source = icon;
-            Fallback.Visibility = icon is null ? Visibility.Visible : Visibility.Collapsed;
+            Fallback.Visibility = icon is null && Domain is null ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 }

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FlaUI.Core.AutomationElements;
+using TimeTrace.Core;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
 
@@ -81,7 +83,7 @@ public sealed class TrackingTests : DesktopTest
         Assert.True(second.WaitForExit(10_000));
 
         using var database = _installation.OpenDatabase();
-        database.SaveSettings(new UserSettings { IsPaused = true });
+        database.SaveSettings(new UserSettings { IsPaused = true, IsIntroduced = true });
         Assert.True((await _installation.Client.SendAsync(RequestType.Reload))!.IsPaused);
         var before = database.GetTotals(Everything).Active;
         await Desktop.UseAsync(TimeSpan.FromSeconds(3));
@@ -148,6 +150,35 @@ public sealed class TrackingTests : DesktopTest
         Console.WriteLine($"Measured {locked} when locked and {later} ten seconds later. App: {status?.CurrentApp ?? "none"}.");
         Assert.Equal(locked, later);
         Assert.InRange(locked.TotalSeconds, 3, 6);
+    }
+
+    [Fact]
+    public async Task A_reached_daily_limit_is_mentioned_and_nothing_is_closed()
+    {
+        var window = await OpenAsync("charmap.exe");
+        using (var database = _installation.OpenDatabase())
+        {
+            var app = new AppIdentity("charmap", "Character Map", null);
+            var end = DateTimeOffset.UtcNow.AddSeconds(-5);
+            database.Save(new SessionBatch([new UsageSession(Guid.NewGuid(), app, end.AddSeconds(-50), end)], [], []));
+            database.SetAppDailyLimit("charmap", TimeSpan.FromMinutes(1));
+        }
+
+        await Desktop.BringToFrontAsync(window);
+        await _installation.StartTrackerAsync();
+        AutomationElement? notification = null;
+        var clock = Stopwatch.StartNew();
+        while (notification is null && clock.Elapsed < TimeSpan.FromSeconds(80))
+        {
+            await Desktop.UseAsync(TimeSpan.FromSeconds(1));
+            notification = _automation.GetDesktop().FindAllChildren(c => c.ByClassName("Windows.UI.Core.CoreWindow"))
+                .Select(w => w.FindFirstDescendant(c => c.ByName("Character Map: 1 minute today")))
+                .FirstOrDefault(text => text is not null);
+        }
+
+        Console.WriteLine($"Measured a notification after {clock.Elapsed.TotalSeconds:0} s: {notification?.Name ?? "none"}");
+        Assert.NotNull(notification);
+        Assert.False(window.IsOffscreen);
     }
 
     [Fact]

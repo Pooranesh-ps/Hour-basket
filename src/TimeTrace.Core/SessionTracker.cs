@@ -27,6 +27,8 @@ public sealed class SessionTracker
 
     public AppIdentity? CurrentApp => _usage?.App;
 
+    public string? CurrentDomain => _website?.Domain;
+
     public void Observe(ActivitySample sample, TrackingOptions options)
     {
         var now = sample.Time;

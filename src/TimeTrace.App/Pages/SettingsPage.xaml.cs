@@ -8,6 +8,7 @@ using TimeTrace.Core;
 using TimeTrace.Database;
 using TimeTrace.Presentation;
 using Windows.System;
+using WinRT;
 
 namespace TimeTrace.App.Pages;
 
@@ -23,12 +24,27 @@ public sealed partial class SettingsPage : Page, IRefreshable
         TimeSpan.FromMinutes(15),
     ];
 
+    private static readonly TimeSpan[] LimitChoices =
+    [
+        TimeSpan.FromMinutes(15),
+        TimeSpan.FromMinutes(30),
+        TimeSpan.FromMinutes(45),
+        TimeSpan.FromMinutes(60),
+        TimeSpan.FromMinutes(90),
+        TimeSpan.FromMinutes(120),
+        TimeSpan.FromMinutes(180),
+        TimeSpan.FromMinutes(240),
+        TimeSpan.FromMinutes(360),
+    ];
+
     private readonly AppSession _session = App.Current.Session;
 
     // Filling in the controls raises the same events as the user changing them.
     private bool _isLoading;
     private List<AppIdentity> _apps = [];
     private IReadOnlyList<Exclusion> _exclusions = [];
+    private IReadOnlyList<LimitRow> _limits = [];
+    private List<AppIdentity> _appsToLimit = [];
 
     public SettingsPage()
     {
@@ -40,6 +56,12 @@ public sealed partial class SettingsPage : Page, IRefreshable
                 : choice == TimeSpan.FromMinutes(1) ? "1 minute" : $"{choice.TotalMinutes:0} minutes");
         }
 
+        foreach (var choice in LimitChoices)
+        {
+            LimitTime.Items.Add(Display.Duration(choice));
+        }
+
+        LimitTime.SelectedIndex = Array.IndexOf(LimitChoices, TimeSpan.FromHours(1));
         VersionText.Text = $"TimeTrace {App.Version}";
     }
 
@@ -47,8 +69,8 @@ public sealed partial class SettingsPage : Page, IRefreshable
 
     public async Task RefreshAsync()
     {
-        var (settings, apps, excludedApps, excludedDomains) = await _session.QueryAsync((database, _) => (
-            database.LoadSettings(), database.GetKnownApps(), database.GetExcludedApps(), database.GetExcludedDomains()));
+        var (settings, apps, excludedApps, excludedDomains, limits) = await _session.QueryAsync((database, usage) => (
+            database.LoadSettings(), database.GetKnownApps(), database.GetExcludedApps(), database.GetExcludedDomains(), usage.GetLimits()));
 
         var startsWithWindows = await StartupSetting.IsEnabledAsync();
 
@@ -78,6 +100,18 @@ public sealed partial class SettingsPage : Page, IRefreshable
         {
             _apps = choices;
             AppToExclude.ItemsSource = choices.Select(app => app.DisplayName).ToList();
+        }
+
+        if (!limits.SequenceEqual(_limits))
+        {
+            Limits.ItemsSource = _limits = limits;
+        }
+
+        var appsToLimit = choices.Where(app => !limits.Any(limit => limit.Limit.ProcessName == app.ProcessName)).ToList();
+        if (!appsToLimit.SequenceEqual(_appsToLimit))
+        {
+            _appsToLimit = appsToLimit;
+            AppToLimit.ItemsSource = appsToLimit.Select(app => app.DisplayName).ToList();
         }
 
         _isLoading = false;
@@ -151,6 +185,63 @@ public sealed partial class SettingsPage : Page, IRefreshable
         }
     }
 
+    private async void OnLimitDomainKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            await AddLimitDomainAsync();
+        }
+    }
+
+    private async void OnAddLimitDomainClick(object sender, RoutedEventArgs e) => await AddLimitDomainAsync();
+
+    private async Task AddLimitDomainAsync()
+    {
+        var domain = Domains.Normalize(LimitDomain.Text);
+        LimitDomainError.Visibility = domain is null ? Visibility.Visible : Visibility.Collapsed;
+        if (domain is null)
+        {
+            LimitDomainError.Announce();
+        }
+        else
+        {
+            var time = LimitChoices[LimitTime.SelectedIndex];
+            await _session.ChangeRulesAsync(database => database.SetDomainDailyLimit(domain, time));
+            LimitDomain.Text = "";
+            await RefreshAsync();
+        }
+    }
+
+    private async void OnAppToLimitChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_isLoading && AppToLimit.SelectedIndex >= 0)
+        {
+            var app = _appsToLimit[AppToLimit.SelectedIndex];
+            var time = LimitChoices[LimitTime.SelectedIndex];
+            await _session.ChangeRulesAsync(database => database.SetAppDailyLimit(app.ProcessName, time));
+            await RefreshAsync();
+        }
+    }
+
+    private async void OnRemoveLimitClick(object sender, RoutedEventArgs e)
+    {
+        if (sender.As<FrameworkElement>().DataContext is LimitRow { Limit: var limit })
+        {
+            await _session.ChangeRulesAsync(database =>
+            {
+                if (limit.Domain is { } domain)
+                {
+                    database.SetDomainDailyLimit(domain, null);
+                }
+                else
+                {
+                    database.SetAppDailyLimit(limit.ProcessName!, null);
+                }
+            });
+            await RefreshAsync();
+        }
+    }
+
     private async void OnDomainKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter)
@@ -171,7 +262,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
         }
         else
         {
-            await _session.ChangeExclusionsAsync(database => database.SetDomainExcluded(domain, true));
+            await _session.ChangeRulesAsync(database => database.SetDomainExcluded(domain, true));
             Domain.Text = "";
             await RefreshAsync();
         }
@@ -182,16 +273,16 @@ public sealed partial class SettingsPage : Page, IRefreshable
         if (!_isLoading && AppToExclude.SelectedIndex >= 0)
         {
             var app = _apps[AppToExclude.SelectedIndex];
-            await _session.ChangeExclusionsAsync(database => database.SetAppExcluded(app.ProcessName, true));
+            await _session.ChangeRulesAsync(database => database.SetAppExcluded(app.ProcessName, true));
             await RefreshAsync();
         }
     }
 
     private async void OnRemoveExclusionClick(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is Exclusion exclusion)
+        if (sender.As<FrameworkElement>().DataContext is Exclusion exclusion)
         {
-            await _session.ChangeExclusionsAsync(database =>
+            await _session.ChangeRulesAsync(database =>
             {
                 if (exclusion.Domain is { } domain)
                 {
@@ -235,7 +326,7 @@ public sealed partial class SettingsPage : Page, IRefreshable
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,
             Title = "Clear all history?",
-            Content = "This permanently deletes all recorded activity. Your settings and exclusions are kept.",
+            Content = "This permanently deletes all recorded activity. Your settings, limits and exclusions are kept.",
             PrimaryButtonText = "Clear history",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,

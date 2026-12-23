@@ -8,6 +8,7 @@ using FlaUI.Core.Input;
 using FlaUI.Core.WindowsAPI;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
+using TimeTrace.Core;
 using TimeTrace.Core.Messaging;
 using TimeTrace.Database;
 
@@ -24,6 +25,48 @@ public sealed class DashboardTests : DashboardTest
 
         await WaitForTextAsync(window, "Nothing recorded yet today. Your time appears here as you use your computer.");
         await CaptureAsync(window, "empty");
+    }
+
+    [Fact]
+    public async Task A_new_user_is_told_once_what_is_recorded()
+    {
+        var window = await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
+        await WaitForTextAsync(window, "What is recorded");
+        await CaptureAsync(window, "welcome");
+        (await FindAsync(window, "Set up websites", ControlType.Button)).AsButton().Invoke();
+        await FindAsync(window, "Open extension folder", ControlType.Button);
+        window.Close();
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+
+        window = await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
+        await FindAsync(window, "By hour");
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        Assert.Null(window.FindFirstDescendant(c => c.ByName("What is recorded")));
+    }
+
+    [Fact]
+    public async Task A_day_with_many_sessions_opens_quickly()
+    {
+        const int Count = 1500;
+        using (var database = _installation.OpenDatabase())
+        {
+            var start = new DateTimeOffset(DateTime.Today.AddDays(-1).AddHours(1));
+            var usage = Enumerable.Range(0, Count).Select(i => new UsageSession(
+                Guid.NewGuid(), new AppIdentity($"app{i % 9}", $"App {i % 9}", null), start.AddSeconds(i * 40), start.AddSeconds((i + 1) * 40)));
+            database.Save(new SessionBatch([.. usage], [], []));
+        }
+
+        var window = await OpenAsync(sample: false, AppTheme.Light, isPaused: true);
+        Select(window, "Timeline");
+        var previous = (await FindAsync(window, "Previous day", ControlType.Button)).AsButton();
+        var clock = Stopwatch.StartNew();
+        previous.Invoke();
+        await FindAsync(window, "App 1");
+        var shown = clock.Elapsed;
+        var rows = window.FindAllDescendants(c => c.ByName("40s")).Length;
+        Console.WriteLine($"Measured {Count} sessions shown after {shown.TotalMilliseconds:0} ms with {rows} rows built");
+        Assert.InRange(rows, 5, 200);
+        await CaptureAsync(window, "timeline-long");
     }
 
     [Theory]
@@ -53,7 +96,7 @@ public sealed class DashboardTests : DashboardTest
     {
         var window = await OpenAsync(sample: true, AppTheme.Light);
         using var database = _installation.OpenDatabase();
-        database.SaveSettings(new UserSettings { IsPaused = true });
+        database.SaveSettings(new UserSettings { IsPaused = true, IsIntroduced = true });
         await _installation.Client.SendAsync(RequestType.Reload);
         Select(window, "Reports");
         Select(window, "Dashboard");
@@ -89,6 +132,28 @@ public sealed class DashboardTests : DashboardTest
         (await FindAsync(window, "Track example.com again", ControlType.Button)).AsButton().Invoke();
         await Installation.WaitForAsync(
             () => Task.FromResult(database.GetExcludedDomains().Count == 0 ? "" : null), "the exclusion to go");
+
+        (await FindAsync(window, "Website to limit", ControlType.Edit)).AsTextBox().Text = "github.com";
+        (await FindAsync(window, "Limit website", ControlType.Button)).AsButton().Invoke();
+        var remove = await FindAsync(window, "Remove the limit for github.com", ControlType.Button);
+        remove.Patterns.ScrollItem.PatternOrDefault?.ScrollIntoView();
+        await CaptureAsync(window, "limits");
+        var limit = Assert.Single(database.GetDailyLimits());
+        var used = database.GetUsed(limit, GetToday());
+        Console.WriteLine($"Measured {used} on github.com today");
+        Assert.Equal(TimeSpan.FromHours(1), limit.Time);
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.FindAllDescendants(c => c.ByControlType(ControlType.Text))
+                .FirstOrDefault(text => text.Name.EndsWith(" of 1h 00m today", StringComparison.Ordinal))), "the time used");
+        remove.AsButton().Invoke();
+        await Installation.WaitForAsync(
+            () => Task.FromResult(database.GetDailyLimits().Count == 0 ? "" : null), "the limit to go");
+
+        static TimeRange GetToday()
+        {
+            var (start, end) = LocalDay.ToUtcRange(DateOnly.FromDateTime(DateTime.Now), TimeZoneInfo.Local);
+            return new TimeRange(start, end);
+        }
     }
 
     [Fact]
@@ -138,6 +203,12 @@ public sealed class DashboardTests : DashboardTest
         var window = await OpenAsync(sample: false, AppTheme.Light);
         var second = _installation.Start("TimeTrace.exe");
         Assert.True(second.WaitForExit(20_000));
+
+        // Starting it again also brings back a minimised window.
+        window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Minimized);
+        Assert.True(_installation.Start("TimeTrace.exe").WaitForExit(20_000));
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Patterns.Window.Pattern.WindowVisualState.Value == WindowVisualState.Normal ? window : null), "the window to return");
 
         window.Close();
         await Task.Delay(3000, TestContext.Current.CancellationToken);
@@ -322,6 +393,11 @@ public sealed class DashboardTests : DashboardTest
     [Fact]
     public async Task The_tray_menu_pauses_opens_and_quits()
     {
+        using (var database = _installation.OpenDatabase())
+        {
+            database.SaveSettings(new UserSettings { IsIntroduced = true });
+        }
+
         var tracker = await _installation.StartTrackerAsync();
 
         await ChooseInTrayAsync("Pause tracking");

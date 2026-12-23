@@ -26,7 +26,7 @@
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="p:WebsiteRow">
                     <Grid ColumnDefinitions="Auto,*,80,80,80" ColumnSpacing="12">
-                        <controls:AppIcon IsWebsite="True" />
+                        <controls:AppIcon Domain="{x:Bind Domain}" />
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="{x:Bind Domain}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                             <TextBlock Style="{StaticResource MutedCaptionStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">

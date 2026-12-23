@@ -4,8 +4,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
-    <ItemsControl x:Name="Rows" IsTabStop="False">
-        <ItemsControl.ItemTemplate>
+    <!-- Only builds the rows that can be seen, so a long list opens as fast as a short one. -->
+    <ItemsRepeater x:Name="Rows">
+        <ItemsRepeater.ItemTemplate>
             <DataTemplate x:DataType="p:TimelineRow">
                 <Grid ColumnDefinitions="76,3,Auto,*,Auto" ColumnSpacing="12" RowDefinitions="Auto,Auto">
                     <TextBlock Margin="0,10,0,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource NumberStyle}" Text="{x:Bind StartText}" VerticalAlignment="Top" />
@@ -27,6 +28,6 @@
                     </ItemsControl>
                 </Grid>
             </DataTemplate>
-        </ItemsControl.ItemTemplate>
-    </ItemsControl>
+        </ItemsRepeater.ItemTemplate>
+    </ItemsRepeater>
 </UserControl>

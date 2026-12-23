@@ -25,6 +25,23 @@ public sealed class UsageService(
 
     public DateTime ToLocal(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, zone).DateTime;
 
+    /// <summary>The daily limits, each with what was used of it today.</summary>
+    public IReadOnlyList<LimitRow> GetLimits()
+    {
+        var limits = database.GetDailyLimits();
+        if (limits.Count == 0)
+        {
+            return [];
+        }
+
+        var today = GetPeriod(PeriodKind.Day, Today).ToRange(zone);
+        var apps = database.GetKnownApps();
+        return [.. limits.Select(limit => new LimitRow(
+            limit,
+            apps.FirstOrDefault(app => app.ProcessName == limit.ProcessName) ?? new AppIdentity("", "", null),
+            database.GetUsed(limit, today)))];
+    }
+
     public Period GetPeriod(PeriodKind kind, DateOnly day) => Period.Containing(kind, day, firstDayOfWeek);
 
     public DashboardData GetDashboard()

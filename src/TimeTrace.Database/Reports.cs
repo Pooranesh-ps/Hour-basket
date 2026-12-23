@@ -115,6 +115,29 @@ public sealed partial class UsageDatabase
         return usage;
     }
 
+    /// <summary>Time spent in the app, or on the website and everything under it.</summary>
+    public TimeSpan GetUsed(DailyLimit limit, TimeRange range)
+    {
+        using var command = CreateRangeCommand(
+            limit.Domain is null
+                ? $"""
+                SELECT SUM(MIN(s.end_utc_ms, $to) - MAX(s.start_utc_ms, $from))
+                FROM usage_sessions s
+                JOIN applications a ON a.id = s.application_id
+                WHERE {UsageInRange} AND a.process_name = $name
+                """
+                : $"""
+                SELECT SUM(MIN(w.end_utc_ms, $to) - MAX(w.start_utc_ms, $from))
+                FROM website_sessions w
+                JOIN websites d ON d.id = w.website_id
+                WHERE {WebsiteInRange}
+                    AND (d.domain = $name OR substr(d.domain, -length($name) - 1) = '.' || $name)
+                """,
+            range);
+        Set(command, "$name", limit.Domain ?? limit.ProcessName);
+        return TimeSpan.FromMilliseconds(command.ExecuteScalar() is long used ? used : 0);
+    }
+
     /// <summary>When each app was last used, by process name.</summary>
     public IReadOnlyDictionary<string, DateTimeOffset> GetAppsLastUsed() => ReadLastUsed(
         """

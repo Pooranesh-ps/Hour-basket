@@ -35,6 +35,30 @@ public sealed class UsageDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Daily_limits_count_an_app_and_a_website_with_its_subdomains()
+    {
+        using var database = new UsageDatabase(DatabasePath);
+        var session = App(Brave, 0, 60);
+        database.Save(new SessionBatch(
+            [session, App(Code, 60, 90)],
+            [Visit(session, "youtube.com", 0, 10), Visit(session, "m.youtube.com", 10, 15), Visit(session, "notyoutube.com", 15, 60)],
+            []));
+        database.SetAppDailyLimit("BRAVE", TimeSpan.FromMinutes(90));
+        database.SetDomainDailyLimit("youtube.com", TimeSpan.FromMinutes(30));
+        database.SetDomainDailyLimit("never-visited.example", TimeSpan.FromMinutes(15));
+
+        var limits = database.LoadTrackingOptions().DailyLimits;
+        Assert.Equal(["Brave Browser", "never-visited.example", "youtube.com"], limits.Select(limit => limit.Name));
+        Assert.Equal([60, 0, 15], limits.Select(limit => database.GetUsed(limit, Day).TotalMinutes));
+
+        database.ClearHistory();
+        Assert.Equal(limits, database.GetDailyLimits());
+
+        database.SetDomainDailyLimit("youtube.com", null);
+        Assert.Equal(2, database.GetDailyLimits().Count);
+    }
+
+    [Fact]
     public void Saving_a_session_again_extends_it_instead_of_adding_a_copy()
     {
         using var database = new UsageDatabase(DatabasePath);

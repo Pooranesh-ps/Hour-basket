@@ -44,7 +44,7 @@ public sealed partial class HistoryPage : Page, IRefreshable
         var target = _target = (HistoryTarget)e.Parameter;
         var name = target.Domain ?? target.App.DisplayName;
         TitleText.Text = name;
-        Icon.IsWebsite = target.Domain is not null;
+        Icon.Domain = target.Domain;
         Icon.Path = target.App.ExecutablePath;
         TrackTitle.Text = target.Domain is null ? "Track this app" : "Track this website";
         TrackHelp.Text = target.Domain is null
@@ -62,7 +62,7 @@ public sealed partial class HistoryPage : Page, IRefreshable
         }
 
         var isExcluded = !Track.IsOn;
-        await App.Current.Session.ChangeExclusionsAsync(database =>
+        await App.Current.Session.ChangeRulesAsync(database =>
         {
             if (target.Domain is { } domain)
             {

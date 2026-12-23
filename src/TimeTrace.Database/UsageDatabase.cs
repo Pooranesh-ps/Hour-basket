@@ -146,7 +146,7 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
         transaction.Commit();
     }
 
-    /// <summary>Deletes all recorded activity, also from safety copies. Settings and exclusions are kept.</summary>
+    /// <summary>Deletes all recorded activity, also from safety copies. Settings, exclusions and limits are kept.</summary>
     public void ClearHistory()
     {
         using (var transaction = _connection.BeginTransaction())
@@ -156,8 +156,8 @@ public sealed partial class UsageDatabase : ISessionStore, IDisposable
                 DELETE FROM website_sessions;
                 DELETE FROM usage_sessions;
                 DELETE FROM idle_sessions;
-                DELETE FROM websites WHERE is_excluded = 0;
-                DELETE FROM applications WHERE is_excluded = 0;
+                DELETE FROM websites WHERE is_excluded = 0 AND daily_limit_minutes IS NULL;
+                DELETE FROM applications WHERE is_excluded = 0 AND daily_limit_minutes IS NULL;
                 """,
                 transaction);
             command.ExecuteNonQuery();

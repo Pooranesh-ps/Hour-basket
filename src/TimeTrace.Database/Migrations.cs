@@ -71,6 +71,10 @@ internal static class Migrations
             value TEXT NOT NULL
         ) WITHOUT ROWID;
         """,
+        """
+        ALTER TABLE applications ADD COLUMN daily_limit_minutes INTEGER;
+        ALTER TABLE websites ADD COLUMN daily_limit_minutes INTEGER;
+        """,
     ];
 
     /// <summary>Applies the missing steps. An existing database is copied first, next to the original.</summary>

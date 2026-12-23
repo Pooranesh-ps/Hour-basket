@@ -45,7 +45,7 @@
                 <StackPanel Grid.Column="1" Spacing="4">
                     <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used website" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                        <controls:AppIcon x:Name="TopWebsiteIcon" IsWebsite="True" />
+                        <controls:AppIcon x:Name="TopWebsiteIcon" />
                         <TextBlock x:Name="TopWebsiteText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                     </Grid>
                     <TextBlock x:Name="TopWebsiteTime" Style="{StaticResource MutedStyle}" />
