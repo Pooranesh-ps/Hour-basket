@@ -162,7 +162,11 @@ public sealed partial class SettingsPage : Page, IRefreshable
     {
         var domain = Domains.Normalize(Domain.Text);
         DomainError.Visibility = domain is null ? Visibility.Visible : Visibility.Collapsed;
-        if (domain is not null)
+        if (domain is null)
+        {
+            DomainError.Announce();
+        }
+        else
         {
             await _session.ChangeExclusionsAsync(database => database.SetDomainExcluded(domain, true));
             Domain.Text = "";
@@ -245,5 +249,6 @@ public sealed partial class SettingsPage : Page, IRefreshable
     {
         DataResult.Text = text;
         DataResult.Visibility = Visibility.Visible;
+        DataResult.Announce();
     }
 }

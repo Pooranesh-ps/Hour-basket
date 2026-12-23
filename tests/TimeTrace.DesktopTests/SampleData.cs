@@ -25,6 +25,11 @@ internal static class SampleData
             var date = now.Date.AddDays(-day);
             var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
             var time = date.AddHours(isWeekend ? 11 : 8.6);
+            if (day == 0 && time > now.AddHours(-4))
+            {
+                time = now.AddHours(-4) > date ? now.AddHours(-4) : date; // Today is never empty, however early the tests run.
+            }
+
             var end = date.AddHours(isWeekend ? 16 : 19);
             var usage = new List<UsageSession>();
             var websites = new List<WebsiteSession>();

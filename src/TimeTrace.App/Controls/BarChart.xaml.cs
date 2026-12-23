@@ -68,8 +68,8 @@ public sealed partial class BarChart : UserControl
         }
 
         BuildLabels(bars);
-        AutomationProperties.SetName(this, string.Join(
-            ", ", bars.Where(bar => bar.Value > TimeSpan.Zero).Select(bar => $"{bar.Title} {Display.Duration(bar.Value)}")));
+        AutomationProperties.SetName(this, ChartText.Summarize(bars));
+        AutomationProperties.SetFullDescription(this, ChartText.List(bars));
         SetHeights();
     }
 

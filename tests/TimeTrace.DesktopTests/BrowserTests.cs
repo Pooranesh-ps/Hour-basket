@@ -69,7 +69,7 @@ public sealed class BrowserTests : DesktopTest
         var program = Find(path);
         var url = $"http://127.0.0.1:{port}/video";
         _installation.Start(program, path.Contains("firefox", StringComparison.Ordinal)
-            ? ["-no-remote", "-profile", Directory.CreateDirectory(Path.Combine(_installation.Paths.DataFolder, "profile")).FullName, url]
+            ? ["-no-remote", "-profile", CreateFirefoxProfile(), url]
             : [.. ChromiumOptions, url]);
         var window = await Desktop.WaitForWindowAsync(
             _automation, w => w.Name.StartsWith("Video ready", StringComparison.Ordinal), "the video");
@@ -172,6 +172,20 @@ public sealed class BrowserTests : DesktopTest
             websites.Single(w => w.Domain == domain).Duration.TotalSeconds, actual.TotalSeconds - 1.5, actual.TotalSeconds + 1.5);
         Assert.True(totals.Websites <= browser);
         Assert.Equal(totals.Active, apps.Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
+    }
+
+    /// <summary>A profile that skips Firefox's welcome, which would cover the page.</summary>
+    private string CreateFirefoxProfile()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_installation.Paths.DataFolder, "profile")).FullName;
+        File.WriteAllText(Path.Combine(folder, "user.js"), """
+            user_pref("browser.aboutwelcome.enabled", false);
+            user_pref("browser.preonboarding.enabled", false);
+            user_pref("termsofuse.bypassNotification", true);
+            user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+            user_pref("browser.shell.checkDefaultBrowser", false);
+            """);
+        return folder;
     }
 
     internal static string Find(string path)

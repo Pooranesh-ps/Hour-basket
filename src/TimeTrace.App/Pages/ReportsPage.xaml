@@ -5,24 +5,24 @@
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
     <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+        <!-- Windows only applies these on the outermost element. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState>
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
+                </VisualState>
+                <VisualState>
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="WebsitesPanel.(Grid.Row)" Value="5" />
+                        <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
+                        <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
-            <VisualStateManager.VisualStateGroups>
-                <VisualStateGroup>
-                    <VisualState>
-                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
-                    </VisualState>
-                    <VisualState>
-                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
-                        <VisualState.Setters>
-                            <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="WebsitesPanel.(Grid.Row)" Value="5" />
-                            <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
-                            <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
-                        </VisualState.Setters>
-                    </VisualState>
-                </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
-
             <Grid Grid.ColumnSpan="2" ColumnDefinitions="*,Auto">
                 <TextBlock Style="{StaticResource PageTitleStyle}" Text="Reports" />
                 <DropDownButton x:Name="Export" Grid.Column="1" Content="Export">

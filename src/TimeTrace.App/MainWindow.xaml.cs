@@ -1,6 +1,7 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using TimeTrace.App.Pages;
 using TimeTrace.App.Services;
@@ -113,19 +114,24 @@ public sealed partial class MainWindow : Window
             area.X + ((area.Width - width) / 2), area.Y + ((area.Height - height) / 2), width, height));
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = (int)(520 * scale);
+            presenter.PreferredMinimumWidth = (int)(640 * scale);
             presenter.PreferredMinimumHeight = (int)(480 * scale);
         }
     }
 
     private void UpdateStatus()
     {
+        var before = StatusText.Text;
         (StatusText.Text, StatusButton.Content) = _session.Status switch
         {
             null => ("The tracker is not running.", "Start tracking"),
             { IsPaused: true } => ("Tracking is paused.", "Resume"),
             _ => ("Tracking in the background.", "Pause"),
         };
+        if (before.Length > 0 && StatusText.Text != before)
+        {
+            StatusText.Announce();
+        }
     }
 
     private async void OnStatusButtonClick(object sender, RoutedEventArgs args)
@@ -166,7 +172,15 @@ public sealed partial class MainWindow : Window
     private void OnNavigated(object sender, NavigationEventArgs args) =>
         AppTitleBar.IsBackButtonVisible = ContentFrame.CanGoBack;
 
-    private void OnBackRequested(TitleBar sender, object args)
+    private void OnBackRequested(TitleBar sender, object args) => GoBack();
+
+    private void OnBackInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        GoBack();
+        args.Handled = true;
+    }
+
+    private void GoBack()
     {
         if (ContentFrame.CanGoBack)
         {

@@ -57,7 +57,7 @@ public sealed class AccessibilityTests : DashboardTest
                 {
                     problems.Add($"{page}: {focused.ControlType} {focused.Properties.AutomationId.ValueOrDefault} is called \"{name}\"");
                 }
-                else if (focused.IsOffscreen || !window.BoundingRectangle.IntersectsWith(focused.BoundingRectangle))
+                else if (focused.Properties.IsOffscreen.ValueOrDefault || !window.BoundingRectangle.IntersectsWith(focused.BoundingRectangle))
                 {
                     problems.Add($"{page}: \"{name}\" has the focus out of sight");
                 }
@@ -76,6 +76,7 @@ public sealed class AccessibilityTests : DashboardTest
         var window = await OpenAsync(sample: true, AppTheme.Light, isPaused: true);
         await Desktop.BringToFrontAsync(window);
         await FindAsync(window, "By hour");
+        window.Patterns.Transform.Pattern.Resize(1100, 500); // Too low for the whole page.
         var problems = new List<string>();
 
         window.FindFirstDescendant(c => c.ByControlType(ControlType.ListItem).And(c.ByName("Dashboard")))!.Focus();
@@ -110,6 +111,26 @@ public sealed class AccessibilityTests : DashboardTest
             .Where(e => e.Patterns.Scroll.IsSupported && e.ControlType == ControlType.Pane)
             .Select(e => e.Patterns.Scroll.Pattern.VerticalScrollPercent.ValueOrDefault)
             .DefaultIfEmpty(-1).Max();
+    }
+
+    [Fact]
+    public async Task Messages_are_announced_to_screen_readers()
+    {
+        var window = await OpenAsync(sample: true, AppTheme.Light, isPaused: true);
+        Select(window, "Settings");
+        var said = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        using var handler = window.RegisterAutomationEvent(
+            _automation.EventLibrary.Element.LiveRegionChangedEvent, TreeScope.Descendants,
+            (element, _) => said.Enqueue(element.Properties.Name.ValueOrDefault ?? ""));
+
+        (await FindAsync(window, "Website to exclude", ControlType.Edit)).AsTextBox().Text = "https://bad/path";
+        (await FindAsync(window, "Exclude website", ControlType.Button)).AsButton().Invoke();
+        await WaitForSaidAsync("Enter a domain such as example.com, without https:// or a path.");
+        (await FindAsync(window, "Resume", ControlType.Button)).AsButton().Invoke();
+        await WaitForSaidAsync("Tracking in the background.");
+
+        Task WaitForSaidAsync(string text) =>
+            Installation.WaitForAsync(() => Task.FromResult(said.Contains(text) ? text : null), $"\"{text}\" to be said", 10);
     }
 
     [Fact]
@@ -234,7 +255,7 @@ public sealed class AccessibilityTests : DashboardTest
     {
         try
         {
-            return (element.Properties.Name.ValueOrDefault ?? "", element.ControlType, element.BoundingRectangle, element.IsOffscreen);
+            return (element.Properties.Name.ValueOrDefault ?? "", element.ControlType, element.BoundingRectangle, element.Properties.IsOffscreen.ValueOrDefault);
         }
         catch (COMException)
         {

@@ -6,7 +6,7 @@
     xmlns:p="using:TimeTrace.Presentation">
     <StackPanel>
         <TextBlock x:Name="EmptyText" Style="{StaticResource MutedStyle}" />
-        <ItemsControl x:Name="Rows">
+        <ItemsControl x:Name="Rows" IsTabStop="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="p:UsageRow">
                     <Grid ColumnDefinitions="Auto,*,Auto,44" ColumnSpacing="12" Padding="0,7" RowDefinitions="Auto,Auto" RowSpacing="6">

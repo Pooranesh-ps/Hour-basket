@@ -4,29 +4,30 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TimeTrace.App.Controls"
     xmlns:p="using:TimeTrace.Presentation">
-    <ScrollViewer Style="{StaticResource PageScrollerStyle}">
+    <!-- Nothing on this page takes the keyboard focus, so the page itself does. Otherwise Page Down could not scroll it. -->
+    <ScrollViewer AutomationProperties.Name="Today" IsTabStop="True" Style="{StaticResource PageScrollerStyle}" UseSystemFocusVisuals="True">
+        <!-- Windows only applies these on the outermost element. -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="Narrow">
+                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Tops.(Grid.Row)" Value="1" />
+                        <Setter Target="Tops.(Grid.Column)" Value="0" />
+                        <Setter Target="Tops.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="Total.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="WebsitesPanel.(Grid.Row)" Value="4" />
+                        <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
+                        <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid x:Name="Layout" MaxWidth="1080" ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
-            <VisualStateManager.VisualStateGroups>
-                <VisualStateGroup>
-                    <VisualState x:Name="Wide">
-                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="860" /></VisualState.StateTriggers>
-                    </VisualState>
-                    <VisualState x:Name="Narrow">
-                        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
-                        <VisualState.Setters>
-                            <Setter Target="Tops.(Grid.Row)" Value="1" />
-                            <Setter Target="Tops.(Grid.Column)" Value="0" />
-                            <Setter Target="Tops.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="Total.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="AppsPanel.(Grid.ColumnSpan)" Value="2" />
-                            <Setter Target="WebsitesPanel.(Grid.Row)" Value="4" />
-                            <Setter Target="WebsitesPanel.(Grid.Column)" Value="0" />
-                            <Setter Target="WebsitesPanel.(Grid.ColumnSpan)" Value="2" />
-                        </VisualState.Setters>
-                    </VisualState>
-                </VisualStateGroup>
-            </VisualStateManager.VisualStateGroups>
-
             <StackPanel x:Name="Total" Margin="0,0,0,8">
                 <TextBlock Style="{StaticResource PageTitleStyle}" Text="Today" />
                 <TextBlock x:Name="TotalText" Margin="-3,8,0,0" AutomationProperties.AutomationId="TotalToday" FontSize="60" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" />
@@ -35,18 +36,18 @@
             <Grid x:Name="Tops" Grid.Column="1" Margin="0,0,0,12" VerticalAlignment="Bottom" ColumnDefinitions="*,*" ColumnSpacing="24">
                 <StackPanel Spacing="4">
                     <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used app" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <controls:AppIcon x:Name="TopAppIcon" />
-                        <TextBlock x:Name="TopAppText" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                        <TextBlock x:Name="TopAppText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </Grid>
                     <TextBlock x:Name="TopAppTime" Style="{StaticResource MutedStyle}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Spacing="4">
                     <TextBlock Style="{StaticResource MutedCaptionStyle}" Text="Most-used website" />
-                    <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                         <controls:AppIcon x:Name="TopWebsiteIcon" IsWebsite="True" />
-                        <TextBlock x:Name="TopWebsiteText" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                        <TextBlock x:Name="TopWebsiteText" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </Grid>
                     <TextBlock x:Name="TopWebsiteTime" Style="{StaticResource MutedStyle}" />
                 </StackPanel>
             </Grid>

@@ -6,7 +6,10 @@
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
-    <Grid x:Name="Root" RowDefinitions="Auto,*">
+    <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden" RowDefinitions="Auto,*">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Left" Invoked="OnBackInvoked" Modifiers="Menu" />
+        </Grid.KeyboardAccelerators>
         <TitleBar
             x:Name="AppTitleBar"
             Title="TimeTrace"
@@ -43,7 +46,7 @@
             </NavigationView.MenuItems>
             <NavigationView.PaneFooter>
                 <StackPanel x:Name="StatusPanel" Margin="16,0,12,8" Spacing="6">
-                    <TextBlock x:Name="StatusText" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="StatusText" AutomationProperties.LiveSetting="Polite" Style="{StaticResource MutedCaptionStyle}" TextWrapping="Wrap" />
                     <Button x:Name="StatusButton" HorizontalAlignment="Stretch" Click="OnStatusButtonClick" />
                 </StackPanel>
             </NavigationView.PaneFooter>

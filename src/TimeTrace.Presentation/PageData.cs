@@ -67,6 +67,10 @@ public sealed record AppRow(
     public string MonthText => Display.Duration(Month);
 
     public string ShareText => Display.Percent(ShareOfWeek);
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public override string ToString() =>
+        $"{App.DisplayName}, {TodayText} today, {WeekText} this week, {MonthText} this month, {ShareText} of the week. {LastUsedText}";
 }
 
 public sealed record WebsiteRow(
@@ -77,6 +81,10 @@ public sealed record WebsiteRow(
     public string WeekText => Display.Duration(Week);
 
     public string MonthText => Display.Duration(Month);
+
+    /// <summary>What a screen reader says for the row.</summary>
+    public override string ToString() =>
+        $"{Domain} in {Browser.DisplayName}, {TodayText} today, {WeekText} this week, {MonthText} this month. {LastUsedText}";
 }
 
 public enum UsageSort

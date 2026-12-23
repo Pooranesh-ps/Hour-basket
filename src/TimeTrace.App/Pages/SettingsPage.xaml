@@ -61,9 +61,9 @@
                         <TextBox x:Name="Domain" AutomationProperties.Name="Website to exclude" KeyDown="OnDomainKeyDown" PlaceholderText="Website, such as example.com" />
                         <Button Grid.Column="1" AutomationProperties.Name="Exclude website" Click="OnAddDomainClick" Content="Add" />
                     </Grid>
-                    <TextBlock x:Name="DomainError" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="Enter a domain such as example.com, without https:// or a path." Visibility="Collapsed" />
+                    <TextBlock x:Name="DomainError" AutomationProperties.LiveSetting="Assertive" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="Enter a domain such as example.com, without https:// or a path." Visibility="Collapsed" />
                     <ComboBox x:Name="AppToExclude" HorizontalAlignment="Stretch" AutomationProperties.Name="App to exclude" PlaceholderText="Choose an app to exclude" SelectionChanged="OnAppToExcludeChanged" />
-                    <ItemsControl x:Name="Exclusions">
+                    <ItemsControl x:Name="Exclusions" IsTabStop="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="p:Exclusion">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,4">
@@ -102,7 +102,7 @@
                         <Button Click="OnExportClick" Content="Export all data" />
                         <Button x:Name="ClearHistory" Click="OnClearHistoryClick" Content="Clear history" />
                     </StackPanel>
-                    <TextBlock x:Name="DataResult" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+                    <TextBlock x:Name="DataResult" AutomationProperties.LiveSetting="Polite" Style="{StaticResource MutedStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
             <TextBlock x:Name="VersionText" Margin="0,8,0,0" Style="{StaticResource MutedCaptionStyle}" />
