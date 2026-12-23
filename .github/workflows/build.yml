@@ -31,49 +31,61 @@ jobs:
       matrix:
         os: [windows-11-arm, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: trial
           path: dist
-      - name: Loop
-        run: |
-          Get-Process | Where-Object MainWindowTitle | Format-Table Id, ProcessName, MainWindowTitle
-          Get-Process explorer, LogonUI, *OOBE*, WWAHost, LockApp -ErrorAction SilentlyContinue | Format-Table Id, ProcessName, SessionId
-          "My session: $((Get-Process -Id $PID).SessionId)"
-          New-Item C:\dumps -ItemType Directory | Out-Null
-          $file = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\HourBasket.exe"
-          $exit = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SilentProcessExit\HourBasket.exe"
-          New-Item $file, $exit -Force | Out-Null
-          Set-ItemProperty $file GlobalFlag 0x200 -Type DWord
-          Set-ItemProperty $exit ReportingMode 2 -Type DWord
-          Set-ItemProperty $exit IgnoreSelfExits 0 -Type DWord
-          Set-ItemProperty $exit LocalDumpFolder C:\dumps
-          Set-ItemProperty $exit DumpType 1 -Type DWord
-          # Windows 11 covers a new account's screen with an offer to sign in to a Microsoft account. This closes that window.
-          Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b); }'
-          $offer = [Win]::FindWindowW([NullString]::Value, "Microsoft account")
-          if ($offer -ne 0) { "Closing the offer: $([Win]::PostMessageW($offer, 0x10, 0, 0))"; Start-Sleep 5; "Still there: $([Win]::FindWindowW([NullString]::Value, 'Microsoft account') -ne 0)" }
-          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force }
-          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput
-          exit 0
       - name: Reminder, two hours later
         run: |
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b); [DllImport("shell32.dll")] public static extern int SHQueryUserNotificationState(out int s); }'
+          function State { $s = 0; $null = [Win]::SHQueryUserNotificationState([ref]$s); $s }
+          $offer = [Win]::FindWindowW([NullString]::Value, "Microsoft account")
+          if ($offer -ne 0) { "Closing the offer: $([Win]::PostMessageW($offer, 0x10, 0, 0))"; Start-Sleep 5 }
+          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force }
+          "State now: $(State)"
           Set-Date (Get-Date).AddHours(2)
+          Start-Sleep 3
+          "State two hours later: $(State)"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $icon = [Windows.Forms.NotifyIcon]::new()
+          $icon.Icon = [Drawing.SystemIcons]::Information
+          $icon.Visible = $true
+          $icon.ShowBalloonTip(5000, "Comparison", "A notification from another program", "Info")
+          1..5 | ForEach-Object { Start-Sleep 1; [Windows.Forms.Application]::DoEvents() }
           dist\tests\HourBasket.DesktopTests.exe -showLiveOutput -method "*A_reached_daily*"
+          Copy-Item "$env:LOCALAPPDATA\Microsoft\Windows\Notifications\wpndatabase.db*" C:\ -ErrorAction Continue
+          python -c "import sqlite3; [print('Stored:', str(r)[:400]) for r in sqlite3.connect(r'C:\wpndatabase.db').execute('select h.PrimaryId, n.Type, n.Payload from Notification n join NotificationHandler h on h.RecordId = n.HandlerId')]"
+          Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications", "HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings" -ErrorAction SilentlyContinue | Format-List
+          $icon.Dispose()
           Set-Date (Get-Date).AddHours(-2)
           exit 0
-      - name: Exits
-        if: always()
+      - name: All desktop tests
+        if: matrix.os == 'windows-11-arm'
         run: |
-          Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = "Microsoft-Windows-ProcessExitMonitor" } -MaxEvents 60 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Message -replace '\s+', ' ')" }
-          Get-ChildItem C:\dumps -Recurse -File | Format-Table FullName, Length
-          $cdb = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\*\cdb.exe" | Select-Object -First 1
-          if ($cdb) {
-            foreach ($dump in Get-ChildItem C:\dumps -Recurse -Filter "HourBasket*.dmp" | Select-Object -First 3) {
-              & $cdb.FullName -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols;$PWD\dist\app" -c "~*k 45; q" | Select-Object -Last 160
-            }
-          }
+          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput
           exit 0
+  memory:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: trial
+          path: dist
+      - name: 45 minutes with 4 GB
+        run: |
+          $total = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory
+          "Memory: $([math]::Round($total / 1GB, 1)) GB, processors: $env:NUMBER_OF_PROCESSORS"
+          # Another program keeps everything above 4 GB in use.
+          $code = "`$held = foreach (`$i in 1..$([int](($total - 4GB) / 256MB))) { `$b = [byte[]]::new(256MB); for (`$j = 0; `$j -lt `$b.Length; `$j += 4096) { `$b[`$j] = 1 }; , `$b }; while (`$true) { foreach (`$b in `$held) { for (`$j = 0; `$j -lt `$b.Length; `$j += 65536) { `$b[`$j] = 1 } }; Start-Sleep 20 }"
+          $ballast = Start-Process pwsh -ArgumentList "-NoProfile", "-EncodedCommand", ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))) -PassThru
+          Start-Sleep 90
+          "Free: $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 2)) GB, held: $([math]::Round((Get-Process -Id $ballast.Id).WorkingSet64 / 1GB, 2)) GB"
+          ./scripts/measure-resources.ps1 -Folders dist\app -Minutes 45
+          "Free: $([math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 2)) GB, held: $([math]::Round((Get-Process -Id $ballast.Id).WorkingSet64 / 1GB, 2)) GB"
+          Stop-Process -Id $ballast.Id

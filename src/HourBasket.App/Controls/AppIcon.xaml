@@ -10,7 +10,7 @@
             <FontIcon x:Name="Fallback" FontSize="18" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xECAA;" />
             <Image x:Name="Picture" />
             <Border x:Name="Tile" Background="{ThemeResource ControlFillColorSecondaryBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="5" Visibility="Collapsed">
-                <TextBlock x:Name="Letter" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextScaleFactorEnabled="False" />
+                <TextBlock x:Name="Letter" AutomationProperties.AccessibilityView="Raw" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextScaleFactorEnabled="False" />
             </Border>
         </Grid>
     </Viewbox>

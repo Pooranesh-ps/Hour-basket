@@ -176,9 +176,9 @@ public sealed class TrackingTests : DesktopTest
                 .FirstOrDefault(part => part.Properties.Name.ValueOrDefault?.Contains("Character Map: 1 minute today", StringComparison.Ordinal) == true);
         }
 
-        Console.WriteLine($"Measured a notification after {clock.Elapsed.TotalSeconds:0} s: {notification?.Name ?? "none"}");
-        const int QuietTime = 6;
         _ = SHQueryUserNotificationState(out var state);
+        Console.WriteLine($"Measured a notification after {clock.Elapsed.TotalSeconds:0} s: {notification?.Name ?? "none"}. State: {state}.");
+        const int QuietTime = 6;
         Assert.SkipWhen(
             notification is null && state == QuietTime, "Windows shows no notifications in the first hour of a new account.");
         Assert.NotNull(notification);

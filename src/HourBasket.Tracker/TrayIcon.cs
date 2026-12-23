@@ -59,6 +59,7 @@ internal sealed unsafe class TrayIcon : IDisposable
         Copy(title, data.InfoTitle, 64);
         Copy(text, data.Info, 256);
         data.InfoFlags = NativeMethods.InfoUserIcon | NativeMethods.InfoNoSound;
+        data.BalloonIcon = _icon;
         NativeMethods.Shell_NotifyIconW(NativeMethods.NotifyModify, &data);
     }
 

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Input;
+using FlaUI.Core.WindowsAPI;
 using FlaUI.UIA3;
 
 namespace HourBasket.DesktopTests;
@@ -19,6 +21,13 @@ internal static class Desktop
     {
         for (var attempt = 0; attempt < 20; attempt++)
         {
+            // Windows 11 can open its search over everything on a new account.
+            if (FrontTitle == "Search")
+            {
+                Keyboard.Type(VirtualKeyShort.ESCAPE);
+                await Task.Delay(500);
+            }
+
             // Windows lets a program change the front window only right after input.
             Touch();
             window.SetForeground();

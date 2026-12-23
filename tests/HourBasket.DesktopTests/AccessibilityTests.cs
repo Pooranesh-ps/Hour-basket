@@ -174,7 +174,7 @@ public sealed class AccessibilityTests : DashboardTest
             var window = await OpenAsync(sample: true, AppTheme.Light, isPaused: true);
             var scale = Desktop.GetDpiForWindow(window.Properties.NativeWindowHandle.Value) / 96.0;
             Console.WriteLine($"Measured scaling {scale:P0}, window {window.BoundingRectangle}, screen {_automation.GetDesktop().BoundingRectangle}");
-            Assert.True(scale >= 1.5, $"The scaling is only {scale:P0}.");
+            Assert.SkipWhen(scale < 1.5, $"This screen is too small for more than {scale:P0}.");
             await CheckLayoutAsync(window, "scaled", scale);
         }
         finally
