@@ -32,14 +32,18 @@ Updated 24 December 2026.
 
 ## Test results
 
-Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock test, the installer test, 6 Chromium tests and 3 Firefox tests, all passing.
+Last full run: 137 unit tests, 4 Windows API tests, 34 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped because the test machines show no such notification.
+
+On Windows 11, 30 of 33 desktop tests passed in the last run there. One failure was the dashboard not opening, which is fixed since. The other two were in Firefox: it closed itself once at its start, and a test video did not pause. The run was not repeated after the fixes.
+
+The Store package passed all its checks. After an update that the test forced, Windows did not start the tracker again. Opening HourBasket does.
 
 ## Bugs found and fixed
 
 - The dashboard sometimes did not open. The Windows App SDK's check for an open window failed with 0x8000FFFF when another copy started or closed at the same moment. HourBasket now has its own small check.
 - Opened again right after closing it, the dashboard could end up with no window at all.
 - A day with many sessions made the Timeline page crash.
-- The tracker's memory grew steadily, and it woke up more often than needed.
+- The memory of the tracker and the browser host grew until .NET cleaned up, by up to several megabytes. Both now clean up early.
 - The published app could not start, because publishing left out its compiled interface.
 - Website time stopped while the browser showed a prompt of its own, such as "Save password?".
 - The window could open partly outside a small screen.
@@ -53,10 +57,11 @@ Last full run: 106 unit tests, 4 Windows API tests, 31 desktop tests, the lock t
 
 ## Known problems
 
+- After a forced update of the Store package, tracking starts again only when HourBasket is opened or at the next sign-in. How the Store's own updates behave is not known.
 - The installer is not signed, so Smart App Control blocks the app where it is on.
 - The extensions are not in the browser stores. A store gives an extension a new ID, which must be added to `extensions/native-host/chromium.json`.
 - Brave ignores its own native messaging registration and uses Chrome's or Chromium's. The installer sets all of them, so nothing is needed.
-- Once in 20 recorded tab switches on the test machines, Chrome's new website started counting 2.3 seconds late, so that time went to the previous website. The other 19 were within 0.1 seconds. Chrome was still starting for the first time; the cause is not confirmed.
+- While Chrome is starting, it sometimes reports a tab switch up to 2.3 seconds late, so that time goes to the previous website. This was seen once in 20 recorded switches.
 
 ## Next actions
 

@@ -19,7 +19,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 | A database that could not be opened made the app close without a word | A message explains it and says where the history is | Tested on Windows |
 | Tracking stayed off after an update until the next sign-in | The installer starts it again | Tested on Windows |
 | The extension reported websites before the user agreed | It asks first, and reports nothing until then | Tested in Chrome, Edge, Brave and Firefox |
-| Memory of the tracker grew steadily | It is limited and starts at a third of the size | [Measured](PERFORMANCE.md) |
+| Memory of the tracker grew steadily | It starts at a third of the size and stays at about 5 MB | [Measured](PERFORMANCE.md) |
 | The dashboard sometimes did not open, because a Windows App SDK check failed now and then | The app has its own check | Tested on Windows: 87 failures in about 835 starts before, none in 736 after, with three copies starting at a time |
 | No free way to sign the installer | A Microsoft Store package, which Microsoft signs | [Tested on Windows](MSIX.md) |
 
@@ -41,7 +41,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 - The reminder for a daily limit on the screen. The test machines showed no notification of this kind, not even from another program.
 - Sleep, sign-out, and starting at a real sign-in.
 - Listening with Narrator, contrast themes, larger text, and moving between screens with different scaling.
-- Battery use, and more than an hour of tracking without a break.
+- Battery use, and more than 45 minutes of tracking without a break.
 - Whether Smart App Control accepts the Store package.
 - Whether the Store review accepts the app.
 
@@ -49,6 +49,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 
 - The installer from this repository is unsigned. Windows warns about it, and Smart App Control blocks it. The Store version avoids this.
 - Firefox forgets the extension when it restarts, until the extension is signed by Mozilla.
+- After an update that a test forced, tracking in the Store version stopped until HourBasket was opened. The Store's own updates may behave differently.
 - Windows deletes the history of the Store version when it is uninstalled. "Export all data" is the way to keep it.
 - The database is not encrypted.
 

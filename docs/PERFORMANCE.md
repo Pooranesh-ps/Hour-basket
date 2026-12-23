@@ -16,7 +16,16 @@ The tracker is the only program that always runs. This compares it with the vers
 | CPU time | 1,297 ms, 0.27% of one core | 203 ms, 0.04% of one core |
 | Threads | 10 | 4 |
 
-The others, from the same day:
+### Over a longer time, and with little memory
+
+In 45 minutes and 538 changes, on 2 processors and with 1.9 GB of memory free, the tracker used 0.04% of one core. Its private memory grew from 4.5 to 8.6 MB. That was not a leak: .NET lets unused objects pile up before it cleans. Since then the tracker and the browser host clean up after each megabyte. Measured again with a change every second:
+
+| Private memory | After 1 minute | After 4 minutes | After 12 minutes and 705 changes |
+| --- | --- | --- | --- |
+| Tracker | 4.8 MB | 5.3 MB | 5.3 MB |
+| Browser host | 3.1 MB | 3.8 MB | 3.9 MB |
+
+### The other programs
 
 | | CPU | Private memory | Working set |
 | --- | --- | --- | --- |
@@ -30,7 +39,7 @@ Working set includes memory shared with other programs. Private memory is what t
 ### What changed
 
 - All three programs are compiled ahead of time, so they start without a compiler and carry less of .NET.
-- The tracker and the browser host may use at most 64 MB for managed memory. Without a limit, .NET lets tens of megabytes of unused objects pile up on a computer with free memory, which looked like a leak.
+- The tracker and the browser host may use at most 64 MB for managed memory. Without a limit, .NET lets tens of megabytes of unused objects pile up on a computer with free memory, which looked like a leak. They also clean up after each megabyte.
 - Looking up a program's path no longer takes a new 64 KB buffer each time.
 - Windows is told that the tracker is not urgent, so it can use efficient cores and lower clock speeds.
 - Lists build only the rows that can be seen.
@@ -70,4 +79,4 @@ The history grows by about 225 bytes for each session. The database above has 30
 ## Not measured yet
 
 - Battery use, and a full day of use on a laptop.
-- Long-term memory growth of the tracker.
+- The tracker's memory over a whole day.
