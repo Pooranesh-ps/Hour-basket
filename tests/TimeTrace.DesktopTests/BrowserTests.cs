@@ -174,6 +174,40 @@ public sealed class BrowserTests : DesktopTest
         Assert.Equal(totals.Active, apps.Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
     }
 
+    [Theory]
+    [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)] [InlineData(6)] [InlineData(7)] [InlineData(8)] [InlineData(9)] [InlineData(10)]
+    public async Task Trace_switches(int round)
+    {
+        var program = Find(@"Google\Chrome\Application\chrome.exe");
+        using var registration = new HostRegistration(@"Software\Google\Chrome", "chromium");
+        using var debugger = new ChromiumPipe();
+        using var site = StartSite(out var port);
+        await _installation.StartTrackerAsync();
+        _installation.Start(program, [.. ChromiumOptions, .. debugger.Options, $"http://first.example:{port}/"]);
+        await debugger.LoadExtensionAsync(Path.Combine(Installation.AppFolder, "extensions", "chromium"));
+        var window = await Desktop.WaitForWindowAsync(_automation, w => w.Name.Contains("first.example", StringComparison.Ordinal), "chrome");
+        await Desktop.BringToFrontAsync(window);
+        await Installation.WaitForAsync(async () => await _installation.Client.SendAsync(RequestType.Status) is { ConnectedBrowsers.Count: > 0 } s ? s : null, "connect");
+        var shown = new List<string>();
+        for (var i = 0; i < 5; i++)
+        {
+            await Task.Delay(i == 0 ? 5000 : 1500, TestContext.Current.CancellationToken);
+            var name = $"site{i}.example";
+            var asked = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            _installation.Start(program, [.. ChromiumOptions, $"http://{name}:{port}/"]);
+            while (!Desktop.FrontTitle.Contains(name, StringComparison.Ordinal)) { await Task.Delay(10); }
+            shown.Add($"{name} asked {asked} shown {DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}");
+        }
+
+        await Task.Delay(4000, TestContext.Current.CancellationToken);
+        foreach (var line in shown) { Console.WriteLine($"TRACE {round} test {line}"); }
+        foreach (var file in new[] { "host.log", "tracker.log" })
+        {
+            using var reader = new StreamReader(new FileStream(Path.Combine(_installation.Paths.DataFolder, file), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+            foreach (var line in (await reader.ReadToEndAsync()).Split('\n')) { Console.WriteLine($"TRACE {round} {file} {line.Trim()}"); }
+        }
+    }
+
     /// <summary>A profile that skips Firefox's welcome, which would cover the page.</summary>
     private string CreateFirefoxProfile()
     {

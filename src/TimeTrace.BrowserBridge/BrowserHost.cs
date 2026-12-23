@@ -52,6 +52,7 @@ public sealed class BrowserHost(Stream input, Stream output, string pipeName) : 
 
     private async Task HandleBrowserMessageAsync(byte[] frame, CancellationToken cancellationToken)
     {
+        await File.AppendAllTextAsync(Path.Combine(AppPaths.ForCurrentUser().DataFolder, "host.log"), $"{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} {System.Text.Encoding.UTF8.GetString(frame)}\n", cancellationToken).ConfigureAwait(false);
         switch (MessageJson.ParseRequest(frame))
         {
             case { Type: RequestType.Tab, Sequence: >= 0 } tab:
