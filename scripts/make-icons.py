@@ -43,3 +43,6 @@ icons = ROOT / "extensions/shared/icons"
 icons.mkdir(parents=True, exist_ok=True)
 for size in (16, 32, 48, 128):
     draw(size).save(icons / f"{size}.png")
+
+# The picture for the Microsoft Store listing.
+draw(300).save(ROOT / "docs/store/app-tile-300.png")

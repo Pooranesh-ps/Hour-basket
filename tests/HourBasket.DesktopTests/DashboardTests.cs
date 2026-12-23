@@ -91,6 +91,32 @@ public sealed class DashboardTests : DashboardTest
         await CaptureAsync(window, $"history-{theme.ToString().ToLowerInvariant()}");
     }
 
+    /// <summary>For the Store page, which needs larger pictures. Only runs when asked for.</summary>
+    [Fact(Explicit = true)]
+    public async Task Pictures_for_the_store()
+    {
+        foreach (var (theme, pages) in new[]
+        {
+            (AppTheme.Light, new[] { ("Dashboard", "By hour"), ("Timeline", "Show sessions under 30 seconds"), ("Settings", "Start with Windows") }),
+            (AppTheme.Dark, [("Reports", "Daily average"), ("Websites", "github.com")]),
+        })
+        {
+            var window = await OpenAsync(sample: theme == AppTheme.Light, theme);
+            window.Patterns.Transform.Pattern.Move(100, 40);
+            window.Patterns.Transform.Pattern.Resize(1600, 900);
+            foreach (var (title, text) in pages)
+            {
+                Select(window, title);
+                await WaitForTextAsync(window, text);
+                await Task.Delay(1500, TestContext.Current.CancellationToken);
+                await CaptureAsync(window, $"store-{title.ToLowerInvariant()}");
+            }
+
+            window.Close();
+            await Task.Delay(2000, TestContext.Current.CancellationToken);
+        }
+    }
+
     [Fact]
     public async Task The_total_matches_the_database()
     {

@@ -60,7 +60,7 @@ jobs:
       # Last, because nothing can unlock the machine again.
       - name: Lock test
         if: always()
-        run: tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput -explicit only
+        run: tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe -showLiveOutput -explicit only -method "*Locking_the_computer*"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
