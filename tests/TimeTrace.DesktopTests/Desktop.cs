@@ -57,10 +57,24 @@ internal static class Desktop
                 .FirstOrDefault(window => IsMatch(window, matches))),
             what);
 
+    /// <summary>Changes the main display's scaling, as Windows' display settings do.</summary>
+    /// <param name="steps">Steps from the recommended scaling: 100, 125, 150, 175 and so on.</param>
+    public static void SetScaleSteps(int steps) =>
+        Assert.True(SystemParametersInfo(SetLogicalDpiOverride, steps, 0, 1), $"Windows refused scaling step {steps}.");
+
     public static string FrontTitle => GetTitle(GetForegroundWindow());
 
     /// <summary>The menu that is open anywhere on the desktop, or 0. Windows gives every menu this class.</summary>
     public static nint FindOpenMenu() => FindWindow("#32768", null);
+
+    private const uint SetLogicalDpiOverride = 0x9F;
+
+    [DllImport("user32.dll")]
+    public static extern uint GetDpiForWindow(nint window);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfo(uint action, int value, nint data, uint flags);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern nint FindWindow(string? className, string? title);

@@ -2,14 +2,24 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Input;
 using Microsoft.Win32;
 using TimeTrace.Core.Messaging;
+using TimeTrace.Database;
 
 namespace TimeTrace.DesktopTests;
 
 /// <summary>The installed browsers with the real extension, browser host and tracker.</summary>
 public sealed class BrowserTests : DesktopTest
 {
+    /// <summary>Plays and pauses with a click, and says so in its title.</summary>
+    private const string VideoPage = """
+        <title>Video ready</title>
+        <body style="margin:0">
+        <video src="/video.webm" loop style="width:100vw;height:100vh;background:black" onclick="paused ? play() : pause()"
+            ontimeupdate="document.title = `Video playing ${Math.floor(currentTime)}`" onpause="setTimeout(() => document.title = 'Video paused', 500)"></video>
+        """;
+
     [Fact]
     public async Task Edge()
     {
@@ -42,6 +52,49 @@ public sealed class BrowserTests : DesktopTest
                 await debugger.LoadExtensionAsync(Path.Combine(Installation.AppFolder, "extensions", "chromium"));
             },
             url => Task.FromResult(_installation.Start(program, [.. ChromiumOptions, url])));
+    }
+
+    [Theory]
+    [InlineData(@"Google\Chrome\Application\chrome.exe")]
+    [InlineData(@"Microsoft\Edge\Application\msedge.exe")]
+    [InlineData(@"Mozilla Firefox\firefox.exe")]
+    public async Task A_playing_video_counts_without_input_and_a_paused_one_does_not(string path)
+    {
+        using (var database = _installation.OpenDatabase())
+        {
+            database.SaveSettings(new UserSettings { IdleThreshold = UserSettings.MinIdleThreshold });
+        }
+
+        using var site = StartSite(out var port);
+        var program = Find(path);
+        var url = $"http://127.0.0.1:{port}/video";
+        _installation.Start(program, path.Contains("firefox", StringComparison.Ordinal)
+            ? ["-no-remote", "-profile", Directory.CreateDirectory(Path.Combine(_installation.Paths.DataFolder, "profile")).FullName, url]
+            : [.. ChromiumOptions, url]);
+        var window = await Desktop.WaitForWindowAsync(
+            _automation, w => w.Name.StartsWith("Video ready", StringComparison.Ordinal), "the video");
+        await Desktop.BringToFrontAsync(window);
+        await _installation.StartTrackerAsync();
+
+        var bounds = window.BoundingRectangle;
+        var middle = new System.Drawing.Point(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+        Mouse.Click(middle);
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Name.StartsWith("Video playing", StringComparison.Ordinal) ? window : null), "the video to play");
+        var wait = UserSettings.MinIdleThreshold + TimeSpan.FromSeconds(8);
+        await Task.Delay(wait, TestContext.Current.CancellationToken);
+        var playing = await _installation.Client.SendAsync(RequestType.Save);
+        Console.WriteLine($"Measured {Path.GetFileName(path)} after {wait.TotalSeconds:0} s of \"{window.Name}\": idle {playing!.IsIdle}");
+        Assert.StartsWith("Video playing", window.Name, StringComparison.Ordinal);
+        Assert.False(playing.IsIdle);
+
+        Mouse.Click(middle);
+        await Installation.WaitForAsync(
+            () => Task.FromResult(window.Name.StartsWith("Video paused", StringComparison.Ordinal) ? window : null), "the video to pause");
+        await Task.Delay(wait, TestContext.Current.CancellationToken);
+        var paused = await _installation.Client.SendAsync(RequestType.Save);
+        Console.WriteLine($"Measured {Path.GetFileName(path)} after {wait.TotalSeconds:0} s of \"{window.Name}\": idle {paused!.IsIdle}");
+        Assert.True(paused.IsIdle);
     }
 
     [Fact]
@@ -121,7 +174,7 @@ public sealed class BrowserTests : DesktopTest
         Assert.Equal(totals.Active, apps.Aggregate(TimeSpan.Zero, (sum, app) => sum + app.Duration));
     }
 
-    private static string Find(string path)
+    internal static string Find(string path)
     {
         var program = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData }
             .Select(folder => Path.Combine(Environment.GetFolderPath(folder), path))
@@ -130,7 +183,7 @@ public sealed class BrowserTests : DesktopTest
         return program!;
     }
 
-    private static HttpListener StartSite(out int port)
+    internal static HttpListener StartSite(out int port)
     {
         // The browser sends its own host name, so listen on every name. Runners allow this.
         port = Random.Shared.Next(20_000, 40_000);
@@ -142,8 +195,11 @@ public sealed class BrowserTests : DesktopTest
             while (listener.IsListening)
             {
                 var context = await listener.GetContextAsync();
-                context.Response.ContentType = "text/html";
-                await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes($"<title>{context.Request.Url!.Host}</title>"));
+                var isVideo = context.Request.Url!.AbsolutePath == "/video.webm";
+                context.Response.ContentType = isVideo ? "video/webm" : "text/html";
+                await context.Response.OutputStream.WriteAsync(isVideo
+                    ? await File.ReadAllBytesAsync(Path.Combine(AppContext.BaseDirectory, "video.webm"))
+                    : Encoding.UTF8.GetBytes(context.Request.Url.AbsolutePath == "/video" ? VideoPage : $"<title>{context.Request.Url.Host}</title>"));
                 context.Response.Close();
             }
         });

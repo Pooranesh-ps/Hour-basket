@@ -13,7 +13,7 @@ using TimeTrace.Database;
 namespace TimeTrace.DesktopTests;
 
 /// <summary>Drives the real dashboard the way a person would.</summary>
-public sealed class DashboardTests : DesktopTest
+public sealed class DashboardTests : DashboardTest
 {
     [Fact]
     public async Task Without_data_the_dashboard_says_so()
@@ -204,6 +204,11 @@ public sealed class DashboardTests : DesktopTest
         await FindAsync(window, "Daily average");
         (await FindByIdAsync(window, "Export")).AsButton().Invoke();
         (await FindAsync(window, item)).AsMenuItem().Invoke();
+        await SaveAsAsync(path);
+    }
+
+    private async Task SaveAsAsync(string path)
+    {
         // Windows can have dialogs of its own open, so look for the one with a file name.
         var name = await Installation.WaitForAsync(
             () => Task.FromResult(_automation.GetDesktop().FindAllDescendants(c => c.ByClassName("#32770"))
@@ -218,6 +223,31 @@ public sealed class DashboardTests : DesktopTest
 
     private static bool IsFileName(AutomationElement box) =>
         box.Properties.Name.ValueOrDefault?.StartsWith("File name", StringComparison.OrdinalIgnoreCase) == true;
+
+    [Fact]
+    public async Task Exporting_all_data_saves_every_session()
+    {
+        // Paused, so that nothing is added while the file is compared.
+        var window = await OpenAsync(sample: true, AppTheme.Light, isPaused: true);
+        Select(window, "Settings");
+        (await FindAsync(window, "Export all data", ControlType.Button)).AsButton().Invoke();
+        var path = Path.Combine(_installation.Paths.DataFolder, "everything.csv");
+        await SaveAsAsync(path);
+        await WaitForTextAsync(window, $"Exported to {path}");
+
+        using var database = _installation.OpenDatabase();
+        var sessions = database.GetTimeline(Everything);
+        var lines = (await File.ReadAllLinesAsync(path, TestContext.Current.CancellationToken)).Skip(1).ToList();
+        Console.WriteLine($"Measured {lines.Count} lines for {sessions.Count} sessions since {sessions.Min(s => s.Start):d}");
+        Assert.True(sessions.Count > 100);
+        Assert.Equal(sessions.Count, lines.Count(line => line.StartsWith("Application,", StringComparison.Ordinal)));
+        Assert.Equal(sessions.Sum(s => s.Websites.Count), lines.Count(line => line.StartsWith("Website,", StringComparison.Ordinal)));
+        Assert.Equal(
+            sessions.Sum(s => (s.End - s.Start).TotalSeconds),
+            lines.Where(line => line.StartsWith("Application,", StringComparison.Ordinal))
+                .Sum(line => double.Parse(line.Split(',')[^1], CultureInfo.InvariantCulture)),
+            tolerance: sessions.Count);
+    }
 
     [Fact]
     public async Task Start_with_Windows_registers_a_command_that_starts_the_tracker()
@@ -374,65 +404,4 @@ public sealed class DashboardTests : DesktopTest
         : time < TimeSpan.FromHours(1)
             ? $"{time.Minutes}m"
             : string.Create(CultureInfo.InvariantCulture, $"{(int)time.TotalHours}h {time.Minutes:00}m");
-
-    private static void Select(Window window, string page) =>
-        window.FindFirstDescendant(c => c.ByControlType(ControlType.ListItem).And(c.ByName(page)))!
-            .Patterns.SelectionItem.Pattern.Select();
-
-    private static Task<AutomationElement> WaitForTextAsync(Window window, string text) => FindAsync(window, text);
-
-    private static Task<AutomationElement> FindAsync(Window window, string name, ControlType? type = null) =>
-        Installation.WaitForAsync(
-            () =>
-            {
-                try
-                {
-                    return Task.FromResult(type is { } wanted
-                        ? window.FindFirstDescendant(c => c.ByControlType(wanted).And(c.ByName(name)))
-                        : window.FindFirstDescendant(c => c.ByName(name)));
-                }
-                catch (COMException)
-                {
-                    return Task.FromResult<AutomationElement?>(null); // The page changed while it was being read.
-                }
-            },
-            $"\"{name}\"",
-            seconds: 20)!;
-
-    private static Task<AutomationElement> FindByIdAsync(Window window, string id) =>
-        Installation.WaitForAsync(
-            () => Task.FromResult(window.FindFirstDescendant(c => c.ByAutomationId(id))), id, seconds: 20)!;
-
-    private static async Task CaptureAsync(Window window, string name)
-    {
-        if (Environment.GetEnvironmentVariable("TIMETRACE_RESULTS") is { } results)
-        {
-            await Desktop.BringToFrontAsync(window);
-            Capture.Element(window).ToFile(Path.Combine(results, $"{name}.png"));
-        }
-    }
-
-    private async Task<Window> OpenAsync(bool sample, AppTheme theme, bool isPaused = false)
-    {
-        using (var database = _installation.OpenDatabase())
-        {
-            database.SaveSettings(new UserSettings { Theme = theme, IsPaused = isPaused });
-            if (sample)
-            {
-                SampleData.Fill(database, DateTime.Now);
-            }
-        }
-
-        return await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
-    }
-
-    private Task<Window> WaitForDashboardAsync(Process app) =>
-        Desktop.WaitForWindowAsync(
-            _automation,
-            w =>
-            {
-                Assert.False(app.HasExited, "The dashboard closed by itself.");
-                return w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace";
-            },
-            "the dashboard");
 }

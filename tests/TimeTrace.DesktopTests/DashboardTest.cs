@@ -1,0 +1,73 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using FlaUI.Core.AutomationElements;
+using FlaUI.Core.Capturing;
+using FlaUI.Core.Definitions;
+using TimeTrace.Database;
+
+namespace TimeTrace.DesktopTests;
+
+/// <summary>A test that opens the real dashboard.</summary>
+public abstract class DashboardTest : DesktopTest
+{
+    private protected static void Select(Window window, string page) =>
+        window.FindFirstDescendant(c => c.ByControlType(ControlType.ListItem).And(c.ByName(page)))!
+            .Patterns.SelectionItem.Pattern.Select();
+
+    private protected static Task<AutomationElement> WaitForTextAsync(Window window, string text) => FindAsync(window, text);
+
+    private protected static Task<AutomationElement> FindAsync(Window window, string name, ControlType? type = null) =>
+        Installation.WaitForAsync(
+            () =>
+            {
+                try
+                {
+                    return Task.FromResult(type is { } wanted
+                        ? window.FindFirstDescendant(c => c.ByControlType(wanted).And(c.ByName(name)))
+                        : window.FindFirstDescendant(c => c.ByName(name)));
+                }
+                catch (COMException)
+                {
+                    return Task.FromResult<AutomationElement?>(null); // The page changed while it was being read.
+                }
+            },
+            $"\"{name}\"",
+            seconds: 20)!;
+
+    private protected static Task<AutomationElement> FindByIdAsync(Window window, string id) =>
+        Installation.WaitForAsync(
+            () => Task.FromResult(window.FindFirstDescendant(c => c.ByAutomationId(id))), id, seconds: 20)!;
+
+    private protected static async Task CaptureAsync(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("TIMETRACE_RESULTS") is { } results)
+        {
+            await Desktop.BringToFrontAsync(window);
+            Capture.Element(window).ToFile(Path.Combine(results, $"{name}.png"));
+        }
+    }
+
+    private protected async Task<Window> OpenAsync(bool sample, AppTheme theme, bool isPaused = false)
+    {
+        using (var database = _installation.OpenDatabase())
+        {
+            database.SaveSettings(new UserSettings { Theme = theme, IsPaused = isPaused });
+            if (sample)
+            {
+                SampleData.Fill(database, DateTime.Now);
+            }
+        }
+
+        return await WaitForDashboardAsync(_installation.Start("TimeTrace.exe"));
+    }
+
+    private protected Task<Window> WaitForDashboardAsync(Process app) =>
+        Desktop.WaitForWindowAsync(
+            _automation,
+            w =>
+            {
+                Assert.False(app.HasExited, "The dashboard closed by itself.");
+                return w.Properties.ProcessId.Value == app.Id && w.Name == "TimeTrace";
+            },
+            "the dashboard");
+}
