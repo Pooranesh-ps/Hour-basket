@@ -10,6 +10,7 @@ so they are compared under the same conditions. Nothing is written to the user's
 param(
     [string[]]$Folders = @("$PSScriptRoot\..\dist\app"),
     [int]$Minutes = 5,
+    [double]$SecondsBetweenChanges = 5,
     [switch]$SkipDashboard)
 
 $ErrorActionPreference = "Stop"
@@ -69,7 +70,7 @@ try {
         $program.Cpu = $program.Process.TotalProcessorTime.TotalMilliseconds
     }
 
-    # One change of window and of website every five seconds, which is busier than most people are.
+    # One change of window and of website every five seconds is already busier than most people are.
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $step = 0
     $report = 1
@@ -77,7 +78,7 @@ try {
         $step++
         $null = $shell.AppActivate($windows[$step % $windows.Count].Id)
         foreach ($program in $programs | Where-Object IsHost) { Send-Tab $program.Process $step "site$($step % 40).example" }
-        Start-Sleep 5
+        Start-Sleep $SecondsBetweenChanges
         if ($clock.Elapsed.TotalMinutes -ge $report) {
             Write-Host "After $report min:"
             $programs | ForEach-Object { Get-Use $_.Name $_.Process $_.Cpu $clock.Elapsed.TotalSeconds } | Format-Table -AutoSize | Out-String -Width 220 | Write-Host

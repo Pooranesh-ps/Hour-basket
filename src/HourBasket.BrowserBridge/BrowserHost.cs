@@ -33,6 +33,7 @@ public sealed class BrowserHost(Stream input, Stream output, string pipeName) : 
             while (await Framing.ReadAsync(input, stop.Token).ConfigureAwait(false) is { } frame)
             {
                 await HandleBrowserMessageAsync(frame, stop.Token).ConfigureAwait(false);
+                SpareMemory.Release();
             }
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException)

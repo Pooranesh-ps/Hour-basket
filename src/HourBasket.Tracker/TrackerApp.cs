@@ -53,6 +53,7 @@ internal sealed class TrackerApp : ITrackerRequestHandler, IDisposable
             new WindowsActivitySource(), database, _browsers, database.LoadTrackingOptions(), TimeProvider.System);
         _service.SaveFailed += exception => _log.Error("Could not save. It will be tried again.", exception);
         _service.Saved += CheckLimits;
+        _service.Saved += SpareMemory.Release;
         _limits = new DailyLimits((limit, day) =>
         {
             var (start, end) = LocalDay.ToUtcRange(day, TimeZoneInfo.Local);
