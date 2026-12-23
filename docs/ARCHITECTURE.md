@@ -47,18 +47,25 @@ A website session belongs to a usage session of its browser and can never be lon
 
 The extension reports the active tab's domain. The tracker checks the browser behind each connection from its process, and counts a website only while that browser is in front.
 
+### Daily limits
+
+A limit belongs to an app, or to a website and everything under it. After each save, the tracker compares the time used today with the limit of whatever is in front. It mentions a limit once 3 minutes before and once when it is reached, through a silent Windows notification, and never blocks anything. It waits while something fills the whole screen. There is no extra timer.
+
 ## Storage
 
 Sessions are kept in memory and saved every 30 seconds in one transaction, including the one still running. A crash loses at most the last 30 seconds. A damaged database is moved aside and a new one started, so tracking continues and nothing is deleted.
 
 Times are stored in UTC as milliseconds. Sessions are not split at midnight. Queries cut each session to the range they ask for, so a session over midnight is shared between both days, and days with a clock change are 23 or 25 hours long.
 
-The schema version is held in SQLite's `user_version`, and `Migrations` applies any missing steps when the database opens. Write-ahead logging lets the dashboard read while the tracker writes.
+The schema version is held in SQLite's `user_version`, and `Migrations` applies any missing steps when the database opens, after making a copy.
+
+The app was called TimeTrace at first. `EarlierHistory` moves a history from that time to the new folder, before the database is opened. A Store package copies the history of an installed version. Write-ahead logging lets the dashboard read while the tracker writes.
 
 ## Security
 
 - The named pipe accepts only the current Windows user and is not reachable over the network.
 - Messages are small JSON objects with a fixed set of types and a size limit. The extension can report a domain and ask for the connection status. Nothing it sends is ever run as a command or used as a path.
+- The version from the Microsoft Store lets the extension connect through `127.0.0.1` instead. It accepts only the extension, and only from browsers of the same user. [Details](MSIX.md#browsers).
 - The browser itself decides which extension may start the host, from the ID in `extensions/native-host`.
 - Everything runs without administrator rights.
 
@@ -70,7 +77,9 @@ See [PRIVACY.md](PRIVACY.md) for what is recorded.
 - **`Microsoft.Data.Sqlite` instead of Entity Framework Core.** There are few queries, and the plain library starts faster and uses less memory.
 - **Apps are identified by process name.** Microsoft Store apps change folder with every update, so paths would split their history.
 - **A small bar chart control instead of a chart library.** HourBasket needs one kind of chart. A library would add a second graphics engine to the installer.
-- **An Inno Setup installer instead of MSIX.** MSIX gives an app its own private copy of the registry, where browsers cannot find the browser host.
+- **An Inno Setup installer and an MSIX package.** The package is for the Microsoft Store, which signs it for free. Browsers cannot find the browser host of a package, so there the extension connects to the tracker directly. [The assessment](MSIX.md) compares the ways to do this.
+- **Compiled ahead of time.** The tracker always runs, so its memory matters most. The price is that Windows objects have to be asked for their type with `As<T>()`, and lists handed to the interface must be created in the `HourBasket.App` project.
+- **The extension asks before it reports anything.** The browser stores require consent for browsing data, and a tracker should ask anyway.
 - **Two extension packages.** Chromium browsers and Firefox need different manifests. The code is shared.
 
 ## Limits of the platform

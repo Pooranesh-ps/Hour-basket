@@ -9,6 +9,7 @@ GitHub Actions runs all of these for every push.
 | `tests/extension` | The real extension and browser host in Chromium and Firefox, with a stand-in tracker | `npm ci`, `npx playwright install chromium`, `npm test` |
 | `HourBasket.DesktopTests` | The published programs, real windows and browsers, and the real dashboard | See below |
 | `scripts/test-installer.ps1` | Install, upgrade and uninstall | Only on a test machine |
+| `scripts/test-msix.ps1` | The Store package: install, browsers, update and uninstall. It trusts a certificate of its own | Only on a disposable test machine |
 | `HourBasket.Benchmarks` | A year of made-up data | `dotnet run -c Release --project tests/HourBasket.Benchmarks` |
 
 ## Desktop tests

@@ -33,7 +33,7 @@ Firefox only keeps signed extensions. To try it until Firefox restarts, open `ab
 
 ## Update
 
-Run the new installer. It closes HourBasket, replaces it and keeps your history. Then reload the extension on the browser's extensions page.
+Run the new installer. If you had TimeTrace, HourBasket's earlier name, it replaces it and stays in the same folder. It closes HourBasket, replaces it and keeps your history. Then reload the extension on the browser's extensions page.
 
 ## Uninstall
 

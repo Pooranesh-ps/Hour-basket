@@ -1,6 +1,6 @@
 # Privacy
 
-HourBasket keeps everything on your computer. It has no account, no server, no analytics and no code that connects to the internet.
+HourBasket keeps everything on your computer. It has no account, no online server, no analytics and no code that connects to the internet.
 
 ## What is recorded
 
@@ -9,7 +9,7 @@ HourBasket keeps everything on your computer. It has no account, no server, no a
 | App name and program path | `Visual Studio Code`, `C:\...\Code.exe` |
 | Website domain, if you add the extension and allow it there | `github.com` |
 | When each one was in front, and when you were away | 10:02 to 10:31 |
-| Your settings and exclusions | Idle after 1 minute |
+| Your settings, exclusions and daily limits | Idle after 1 minute |
 
 ## What is never recorded
 
@@ -21,6 +21,7 @@ HourBasket keeps everything on your computer. It has no account, no server, no a
 ## Where it is
 
 - `%LOCALAPPDATA%\HourBasket\hourbasket.db` is a normal SQLite database that you can open, copy or delete.
+- The version from the Microsoft Store keeps it in `%LOCALAPPDATA%\Packages\...\LocalState` instead, and Windows deletes it when you uninstall that version. Use **Export all data** first if you want to keep it.
 - If a file is damaged, or before a new version changes its format, a copy is kept in the same folder. **Clear history** deletes those copies too.
 - `tracker.log` and `dashboard.log`, in the same folder, contain errors only.
 
@@ -41,7 +42,8 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 | --- | --- |
 | `tabs` | Read the active tab's address. Only its domain leaves the extension |
 | `nativeMessaging` | Talk to HourBasket on this computer |
+| `http://127.0.0.1/*` | The same, for the version from the Microsoft Store. This address always means your own computer |
 | `alarms` | Reconnect if HourBasket was closed |
 | `storage` | Remember whether you allowed website tracking in the extension |
 
-It asks for no access to page contents.
+It asks for no access to page contents or to any website.

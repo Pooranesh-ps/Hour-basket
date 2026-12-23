@@ -1,41 +1,77 @@
-name: Find a crash
+name: Windows 11 trial
 on: push
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
 jobs:
-  windows:
+  build:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet build tests/HourBasket.DesktopTests --configuration Release
+      - run: dotnet publish tests/HourBasket.DesktopTests --configuration Release --runtime win-x64 --self-contained --output dist/tests
       - run: ./scripts/publish.ps1
-      - name: Tests
+      - run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y | Select-Object -Last 3 }
+          ./scripts/build-installer.ps1 -SkipPublish
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trial
+          path: dist
+          retention-days: 2
+  test:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: trial
+          path: dist
+      - name: Machine
+        run: Get-ComputerInfo -Property OsName, OsVersion, OsBuildNumber, OsArchitecture, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory | Format-List
+      - name: Desktop tests
         run: |
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "Resolution: $_" }
           $dumps = "HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\HourBasket.exe"
           New-Item $dumps -Force | Out-Null
           New-Item C:\dumps -ItemType Directory | Out-Null
           Set-ItemProperty $dumps DumpFolder C:\dumps
           Set-ItemProperty $dumps DumpType 2 -Type DWord
-          $tests = "tests\HourBasket.DesktopTests\bin\Release\net10.0-windows\HourBasket.DesktopTests.exe"
-          & $tests -showLiveOutput -method "*A_reached_daily*"
-          foreach ($i in 1..5) {
-            & $tests -showLiveOutput -method "*Every_control*" -method "*Settings_change*" -method "*Every_page*"
-          }
-          & $tests -showLiveOutput -method "*A_new_user*" -method "*smallest*" -method "*Clearing*"
+          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput
+      - name: Reminder, two hours later
+        if: always()
+        continue-on-error: true
+        run: |
+          Set-Date (Get-Date).AddHours(2)
+          dist\tests\HourBasket.DesktopTests.exe -showLiveOutput -method "*A_reached_daily*"
+      - name: Crashes
+        if: always()
+        run: |
+          Set-Date (Get-Date).AddHours(-2)
           Get-ChildItem C:\dumps | Format-Table Name, Length
-          $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
-          Test-Path $cdb
+          Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = "Application Error", ".NET Runtime" } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+          $cdb = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\*\cdb.exe" | Select-Object -First 1
           foreach ($dump in Get-ChildItem C:\dumps | Select-Object -First 2) {
-            & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols" -c "!analyze -v; ~*k 40; q" | Select-Object -Last 260
+            & $cdb -z $dump.FullName -y "srv*C:\symbols*https://msdl.microsoft.com/download/symbols" -c "!analyze -v; ~*k 40; q" | Select-Object -Last 200
           }
-          exit 0
+      - name: Install, update and uninstall
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51265006282 --repo $env:GITHUB_REPOSITORY --name TimeTrace-installer --dir ..\earlier
+          ./scripts/test-installer.ps1 -Earlier (Get-ChildItem ..\earlier -Recurse -Filter *.exe).FullName

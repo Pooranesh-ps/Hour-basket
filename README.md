@@ -16,7 +16,8 @@ A useful answer to "where did today go?" needs three things: a browser and its w
 - **Websites inside browser time.** An hour on a website in Edge is one hour in total, never two.
 - **Idle detection.** Time without input is left out after 60 seconds, or a limit you choose. Videos still count.
 - **Dashboard, history, timeline and reports** for days, weeks and months, with CSV export.
-- **Quiet background tracking** from the tray, also after you close the window. It can start when you sign in.
+- **Daily limits**, if you want them. A quiet reminder, never a block.
+- **Quiet background tracking** from the tray, also after you close the window. It uses about 5 MB of memory. It can start when you sign in.
 - **Your choice of what to record.** Pause, exclude apps or websites, and clear your history at any time.
 - **Light and dark themes** that follow Windows.
 
