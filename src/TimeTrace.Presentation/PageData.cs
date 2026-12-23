@@ -47,8 +47,6 @@ public sealed record TimelineSite(string Domain, DateTime Start, TimeSpan Durati
 /// <param name="Share">From 0 to 1.</param>
 public sealed record UsageRow(string Name, AppIdentity App, string? Domain, TimeSpan Duration, double Share)
 {
-    public bool IsWebsite => Domain is not null;
-
     public string DurationText => Display.Duration(Duration);
 
     public string ShareText => Display.Percent(Share);
@@ -118,8 +116,6 @@ public sealed record LimitRow(DailyLimit Limit, AppIdentity App, TimeSpan UsedTo
 {
     public string Name => Limit.Name;
 
-    public bool IsWebsite => Limit.Domain is not null;
-
     public string UsedText => $"{Display.Duration(UsedToday)} of {Display.Duration(Limit.Time)} today";
 
     public string RemoveLabel => $"Remove the limit for {Name}";
@@ -130,7 +126,5 @@ public sealed record LimitRow(DailyLimit Limit, AppIdentity App, TimeSpan UsedTo
 /// <summary>An app or website that is never tracked. It is a website when there is a domain.</summary>
 public sealed record Exclusion(string Name, AppIdentity App, string? Domain)
 {
-    public bool IsWebsite => Domain is not null;
-
     public string RemoveLabel => $"Track {Name} again";
 }

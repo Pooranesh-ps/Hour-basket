@@ -49,6 +49,14 @@ public sealed partial class MainWindow : Window
             }
         };
 
+        Root.Loaded += async (_, _) =>
+        {
+            if (await Welcome.ShowIfNewAsync(_session, Root))
+            {
+                Navigation.SelectedItem = Navigation.SettingsItem;
+            }
+        };
+
         UpdateStatus();
         Navigation.SelectedItem = Navigation.MenuItems[0];
     }

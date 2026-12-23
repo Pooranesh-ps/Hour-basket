@@ -83,7 +83,7 @@ public sealed class TrackingTests : DesktopTest
         Assert.True(second.WaitForExit(10_000));
 
         using var database = _installation.OpenDatabase();
-        database.SaveSettings(new UserSettings { IsPaused = true });
+        database.SaveSettings(new UserSettings { IsPaused = true, IsIntroduced = true });
         Assert.True((await _installation.Client.SendAsync(RequestType.Reload))!.IsPaused);
         var before = database.GetTotals(Everything).Active;
         await Desktop.UseAsync(TimeSpan.FromSeconds(3));

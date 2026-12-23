@@ -23,6 +23,9 @@ public sealed record UserSettings
     public bool IsPaused { get; init; }
 
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    /// <summary>Whether the welcome was shown.</summary>
+    public bool IsIntroduced { get; init; }
 }
 
 public sealed partial class UsageDatabase
@@ -55,6 +58,7 @@ public sealed partial class UsageDatabase
             Theme = values.TryGetValue("theme", out var theme) && Enum.TryParse<AppTheme>(theme, out var parsed)
                 ? parsed
                 : defaults.Theme,
+            IsIntroduced = ReadBool(values, "is_introduced", defaults.IsIntroduced),
         };
     }
 
@@ -69,6 +73,7 @@ public sealed partial class UsageDatabase
         Write("count_video_as_active", settings.CountVideoAsActive.ToString());
         Write("is_paused", settings.IsPaused.ToString());
         Write("theme", settings.Theme.ToString());
+        Write("is_introduced", settings.IsIntroduced.ToString());
         transaction.Commit();
 
         void Write(string key, string value)

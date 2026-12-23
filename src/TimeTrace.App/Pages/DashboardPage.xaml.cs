@@ -22,6 +22,7 @@ public sealed partial class DashboardPage : Page, IRefreshable
         TopAppIcon.Path = data.TopApp?.App.ExecutablePath;
         TopAppText.Text = data.TopApp?.App.DisplayName ?? "None yet";
         TopAppTime.Text = data.TopApp is { } app ? Display.Duration(app.Duration) : "";
+        TopWebsiteIcon.Domain = data.TopWebsite?.Domain;
         TopWebsiteText.Text = data.TopWebsite?.Domain ?? "None yet";
         TopWebsiteTime.Text = data.TopWebsite is { } website ? Display.Duration(website.Duration) : "";
 

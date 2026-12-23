@@ -74,7 +74,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="p:LimitRow">
                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Padding="0,4">
-                                    <controls:AppIcon IsWebsite="{x:Bind IsWebsite}" Path="{x:Bind App.ExecutablePath}" />
+                                    <controls:AppIcon Domain="{x:Bind Limit.Domain}" Path="{x:Bind App.ExecutablePath}" />
                                     <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource NumberStyle}" Text="{x:Bind UsedText}" />
                                     <Button Grid.Column="3" AutomationProperties.Name="{x:Bind RemoveLabel}" Click="OnRemoveLimitClick" Content="Remove" DataContext="{x:Bind}" />
@@ -98,7 +98,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="p:Exclusion">
                                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,4">
-                                    <controls:AppIcon IsWebsite="{x:Bind IsWebsite}" Path="{x:Bind App.ExecutablePath}" />
+                                    <controls:AppIcon Domain="{x:Bind Domain}" Path="{x:Bind App.ExecutablePath}" />
                                     <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                     <Button Grid.Column="2" AutomationProperties.Name="{x:Bind RemoveLabel}" Click="OnRemoveExclusionClick" Content="Remove" DataContext="{x:Bind}" />
                                 </Grid>

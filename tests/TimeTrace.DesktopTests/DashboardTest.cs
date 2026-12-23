@@ -51,7 +51,7 @@ public abstract class DashboardTest : DesktopTest
     {
         using (var database = _installation.OpenDatabase())
         {
-            database.SaveSettings(new UserSettings { Theme = theme, IsPaused = isPaused });
+            database.SaveSettings(new UserSettings { Theme = theme, IsPaused = isPaused, IsIntroduced = true });
             if (sample)
             {
                 SampleData.Fill(database, DateTime.Now);
