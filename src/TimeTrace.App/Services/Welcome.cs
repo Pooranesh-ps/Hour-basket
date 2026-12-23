@@ -16,7 +16,8 @@ public static class Welcome
             return false;
         }
 
-        var startup = new CheckBox { Content = "Start with Windows", IsChecked = StartupSetting.IsEnabled };
+        var startsNow = await StartupSetting.IsEnabledAsync();
+        var startup = new CheckBox { Content = "Start with Windows", IsChecked = startsNow };
         var content = new StackPanel { Spacing = 16, MaxWidth = 440 };
         content.Children.Add(Describe(
             "What is recorded",
@@ -40,9 +41,9 @@ public static class Welcome
             DefaultButton = ContentDialogButton.Primary,
         };
         var result = await dialog.ShowAsync();
-        if (startup.IsChecked is { } starts && starts != StartupSetting.IsEnabled)
+        if (startup.IsChecked is { } starts && starts != startsNow)
         {
-            StartupSetting.IsEnabled = starts;
+            await StartupSetting.SetEnabledAsync(starts);
         }
 
         await session.SaveSettingsAsync(settings => settings with { IsIntroduced = true });
