@@ -55,7 +55,7 @@ The app is ready for its first user, not for the public. Three things stand betw
 ## What only the owner can do
 
 1. **Use it for a week.** Install the package or installer, then go through [the checks by hand](TESTING.md#check-by-hand).
-2. **Open a free developer account** at [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com), which checks an ID, and reserve the name "HourBasket".
+2. **Reserve the name "HourBasket"** in the existing developer account, in [Partner Center](https://partner.microsoft.com/dashboard), and pass on the values under "Product identity". They are not secret.
 3. **Choose a public address for the privacy policy.** [PRIVACY.md](PRIVACY.md) is the text. The repository is private, so it needs another place.
 4. **Publish the extensions.** Edge Add-ons and Firefox Add-ons are free. The Chrome Web Store asks a registration fee once.
 5. **Submit.** [MSIX.md](MSIX.md#before-submitting) lists the steps and what has to be filled in. The texts and pictures are drafted for the [Microsoft Store](store/MICROSOFT_STORE.md) and the [extension stores](store/BROWSER_EXTENSIONS.md).

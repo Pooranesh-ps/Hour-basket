@@ -70,7 +70,7 @@ The Store package passed all its checks. After an update that the test forced, W
 ## Next actions
 
 1. Use the app for a week on a personal computer and go through [the checks by hand](TESTING.md#check-by-hand).
-2. Open the developer account and reserve the name, then follow [the steps before submitting](MSIX.md#before-submitting).
+2. Reserve the name in the existing developer account, then follow [the steps before submitting](MSIX.md#before-submitting).
 3. Publish the extensions in the browser stores, and add their IDs.
 
 ## Where things are
