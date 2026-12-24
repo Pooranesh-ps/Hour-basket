@@ -36,7 +36,7 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 - **Exclude** any app or website in Settings. New time in it is not recorded. Existing history stays until you clear it.
 - **Clear history** in Settings deletes all recorded sessions for good.
 - **Export** everything, or a day, week or month, to CSV.
-- Uninstalling asks whether to delete your history too.
+- **Uninstalling** the version from the Microsoft Store deletes your history. The other installer asks first.
 
 ## Extension permissions
 
