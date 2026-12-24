@@ -31,7 +31,7 @@ A useful answer to "where did today go?" needs three things: a browser and its w
 
 ## Install
 
-Get the installer from the repository's releases, or [build it yourself](docs/DEVELOPMENT.md#build-the-installer). It installs for you only and needs no administrator rights.
+There is no release yet. A Microsoft Store version is being prepared. Until then, [build it yourself](docs/DEVELOPMENT.md#build-the-installer). It installs for you only and needs no administrator rights.
 
 The installer is **not signed**, so Windows warns about it, and computers with Smart App Control turned on block it. [Installation](docs/INSTALLATION.md) explains this and how to add the browser extension.
 

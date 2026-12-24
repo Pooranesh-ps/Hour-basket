@@ -52,4 +52,4 @@ It asks for no access to page contents or to any website.
 
 ## Questions
 
-Open an issue at https://github.com/Pooranesh-ps/netpulse/issues and mention HourBasket. That page is shared with NetPulse, another app by the same developer. Issues are public, so leave out anything personal.
+Open an issue at https://github.com/Pooranesh-ps/Hour-basket/issues. Issues are public, so leave out anything personal.
