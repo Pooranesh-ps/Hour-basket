@@ -16,6 +16,9 @@
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <!-- The Store checks that the interface resources carry the name of the package. -->
+    <ProjectPriIndexName>PooraneshS.366926ECEFD5</ProjectPriIndexName>
+    <ProjectPriFileName>HourBasket.pri</ProjectPriFileName>
     <ApplicationIcon>../../assets/HourBasket.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>

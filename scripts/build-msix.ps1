@@ -4,6 +4,8 @@ Packs dist\app into an MSIX package for the Microsoft Store.
 .DESCRIPTION
 The defaults are the values that the Store gave HourBasket under "Product identity". They are not secret.
 The Store wants a version that does not start with 0 and ends with 0.
+.PARAMETER ForTests
+Adds a way to start the tracker by itself from outside, which the desktop tests need. The Store allows only one app in a package.
 .PARAMETER Certificate
 Thumbprint of a certificate to sign with. The Store signs packages itself, so only tests need one.
 #>
@@ -14,6 +16,7 @@ param(
     [string]$DisplayName = "HourBasket",
     [string]$PublisherDisplayName = "Pooranesh S",
     [string]$Output = "$PSScriptRoot\..\dist\msix\HourBasket.msix",
+    [switch]$ForTests,
     [string]$Certificate)
 
 $ErrorActionPreference = "Stop"
@@ -44,6 +47,21 @@ $picture.Dispose()
 $manifest = Get-Content "$root\packaging\msix\AppxManifest.xml" -Raw
 $values = @{ Name = $Name; Publisher = $Publisher; Version = $Version; DisplayName = $DisplayName; PublisherDisplayName = $PublisherDisplayName }
 foreach ($value in $values.GetEnumerator()) { $manifest = $manifest.Replace("{$($value.Key)}", $value.Value) }
+if ($ForTests) {
+    $tracker = @'
+    <Application Id="Tracker" Executable="HourBasket.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements AppListEntry="none" DisplayName="HourBasket tracker" Description="Counts time in the background" BackgroundColor="transparent" Square150x150Logo="Logos\Medium.png" Square44x44Logo="Logos\Small.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="HourBasket.Tracker.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias>
+            <uap5:ExecutionAlias Alias="HourBasket.Tracker.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+'@
+    $manifest = $manifest.Replace("  </Applications>", "$tracker`n  </Applications>")
+}
 Set-Content "$stage\AppxManifest.xml" $manifest -Encoding utf8
 
 $tools = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1

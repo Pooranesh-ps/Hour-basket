@@ -12,7 +12,7 @@ An assessment of publishing HourBasket as an MSIX package, and the design that c
 | --- | --- | --- | --- |
 | A | WinUI 3 packaging | The same files as the installer's go into the package, including the Windows App SDK. The compiled interface needs a second copy named `resources.pri`. The package is about 31 MB | Tested |
 | B | Desktop programs | `EntryPoint="Windows.FullTrustApplication"` runs them with the user's normal rights. This needs `runFullTrust`, a restricted capability that must be explained when submitting | Tested; [documented](https://learn.microsoft.com/windows/uwp/packaging/app-capability-declarations) |
-| C | Background tracker | It is a second program in the package. It keeps running after the dashboard closes, as in the installed version | Tested |
+| C | Background tracker | It is a second program in the package, not a second app, which the Store does not allow. It keeps running after the dashboard closes, as in the installed version | Tested |
 | D | Start at sign-in | Windows does not read a package's `Run` registry entry. A `windows.startupTask` in the manifest does the same, is off until the user turns it on, and appears in Task Manager. If the user turns it off there, the app cannot turn it on again | Setting tested, signing in not tested |
 | E | Tray icon | Unchanged, including its menu and pause | Tested |
 | F | Win32 functions | The front window, idle time, video playback, window events and process names work the same | Tested through the desktop tests |

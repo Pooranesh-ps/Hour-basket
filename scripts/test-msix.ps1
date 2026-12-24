@@ -2,6 +2,7 @@
 .SYNOPSIS
 Installs the Store package, checks what works from inside a package, updates and uninstalls.
 .DESCRIPTION
+The desktop tests need a package with one more entry, so they run after an update to that one.
 Only for a disposable test machine: it trusts a certificate made for this run, in the name that the Store signs with.
 Every result is printed. A check that fails does not stop the ones after it.
 #>
@@ -55,6 +56,12 @@ Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\TrustedPeople | O
 $build = "$root\scripts\build-msix.ps1"
 & $build -Version 1.0.0.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\first.msix"
 & $build -Version 1.0.1.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\update.msix"
+& $build -Version 1.0.2.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\tests.msix" -ForTests
+
+function Open-Dashboard {
+    Start-Process "shell:AppsFolder\$family!Dashboard"
+    Wait-Until { (Get-Program HourBasket).MainWindowTitle -eq "HourBasket" } 40
+}
 
 Write-Host "`n== Install"
 Add-AppxPackage "$root\dist\msix\first.msix"
@@ -64,23 +71,16 @@ $store = "$env:LOCALAPPDATA\Packages\$family"
 $history = "$store\LocalState\hourbasket.db"
 Write-Host "Installed $($package.PackageFullName)"
 Check "the identity is the one the Store expects" { $family -eq "PooraneshS.366926ECEFD5_p2f6qdkhjqcve" }
-Start-Process "shell:AppsFolder\$family!Dashboard"
-Check "the dashboard opens from the Start menu entry" { Wait-Until { (Get-Program HourBasket).MainWindowTitle -eq "HourBasket" } 40 }
+Check "the dashboard opens from the Start menu entry" { Open-Dashboard }
 Check "it started the tracker inside the package" { Wait-Until { Get-Program HourBasket.Tracker } }
 Start-Sleep 5
 Get-ChildItem $store -Recurse -File -Include *.db, *.json, *.log | ForEach-Object { Write-Host "  $($_.FullName.Replace($store, '')) $($_.Length)" }
 Check "the history is in the package's private folder" { Test-Path $history }
 Check "nothing was written to the usual folder" { -not (Test-Path "$env:LOCALAPPDATA\HourBasket\hourbasket.db") }
-foreach ($program in "HourBasket.exe", "HourBasket.Tracker.exe") {
-    Check "$program has an alias" { (Get-Item "$aliases\$family\$program" -Force).Exists }
-}
+Check "HourBasket.exe has an alias" { (Get-Item "$aliases\$family\HourBasket.exe" -Force).Exists }
 Get-Program HourBasket | Stop-Process
 
-Test-Package "*BrowserTests.Chrome_and_Brave*", "*BrowserTests.Edge*", "*BrowserTests.Firefox*", "*The_tray_menu*", "*Start_with_Windows*", "*Resource_use*", "*Every_page*"
-
-Write-Host "`n== Update and uninstall"
-Start-Process "$aliases\HourBasket.Tracker.exe"
-$null = Wait-Until { Get-Program HourBasket.Tracker }
+Write-Host "`n== Update"
 Start-Sleep 65 # Windows only starts programs again that ran for a minute.
 $created = (Get-Item $history).CreationTimeUtc
 try { Add-AppxPackage "$root\dist\msix\update.msix"; Write-Host "  Updating a running package: allowed" }
@@ -90,12 +90,18 @@ Check "the update is installed" { (Get-AppxPackage $name).Version -eq "1.0.1.0" 
 $restarted = Wait-Until { Get-Program HourBasket.Tracker } 30
 Write-Host "  Tracker running after the update: $restarted"
 Check "the update kept the history" { (Get-Item $history).CreationTimeUtc -eq $created }
-Start-Process "$aliases\HourBasket.Tracker.exe"
-Check "the updated tracker starts" { Wait-Until { Get-Program HourBasket.Tracker } }
+Check "the updated dashboard and tracker start" { (Open-Dashboard) -and (Wait-Until { Get-Program HourBasket.Tracker }) }
+
+Write-Host "`n== Use"
+Add-AppxPackage "$root\dist\msix\tests.msix" -ForceApplicationShutdown
+Test-Package "*BrowserTests.Chrome_and_Brave*", "*BrowserTests.Edge*", "*BrowserTests.Firefox*", "*The_tray_menu*", "*Start_with_Windows*", "*Resource_use*", "*Every_page*"
+
+Write-Host "`n== Uninstall"
+Check "it opens once more" { (Open-Dashboard) -and (Wait-Until { Get-Program HourBasket.Tracker }) }
 Remove-Trial
 Check "uninstalling closed the programs" { -not (Get-Program HourBasket.Tracker) -and -not (Get-Program HourBasket) }
 Check "uninstalling deleted the history" { -not (Test-Path $history) }
-Check "uninstalling removed the aliases" { -not (Test-Path "$aliases\HourBasket.Tracker.exe") }
+Check "uninstalling removed the aliases" { -not (Test-Path "$aliases\HourBasket.exe") }
 
 Write-Host "`n$failed checks failed."
 exit [math]::Min($failed, 1)
