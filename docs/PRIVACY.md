@@ -1,6 +1,8 @@
-# Privacy
+# HourBasket privacy policy
 
-HourBasket keeps everything on your computer. It has no account, no online server, no analytics and no code that connects to the internet.
+Last changed on 24 December 2026.
+
+HourBasket is a Windows app that shows how you spend your time on the computer. It keeps everything on your computer. It has no account, no online server, no analytics and no code that connects to the internet. Nothing is sent to the developer or to anyone else.
 
 ## What is recorded
 
@@ -47,3 +49,7 @@ The database is not encrypted. Anyone who can sign in as you, or read your files
 | `storage` | Remember whether you allowed website tracking in the extension |
 
 It asks for no access to page contents or to any website.
+
+## Questions
+
+Open an issue at https://github.com/Pooranesh-ps/hourbasket-privacy/issues. Issues are public, so leave out anything personal.

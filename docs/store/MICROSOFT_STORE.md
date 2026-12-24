@@ -22,51 +22,63 @@ In [Partner Center](https://partner.microsoft.com/dashboard), open HourBasket an
 | Category | Productivity |
 | Price | Free, no in-app purchases |
 | Device family | Windows 10 and 11 desktop, x64 |
-| Privacy policy | Needs a public address. The text is [PRIVACY.md](../PRIVACY.md) |
-| Support contact | The same as for the owner's app NetPulse |
+| Privacy policy | https://github.com/Pooranesh-ps/hourbasket-privacy, once that public repository exists. Its README is [PRIVACY.md](../PRIVACY.md) |
+| Support contact | https://github.com/Pooranesh-ps/hourbasket-privacy/issues, a page as for the owner's app NetPulse |
+| Website, phone and address | Leave them empty where the form allows it. They would be public |
 | Does it access, collect or send personal information? | Yes, it accesses it: which apps and websites are used. It sends nothing |
 
 ## Short description
 
-> See where your computer time goes. HourBasket counts the time you spend in apps and on websites, quietly, privately and only on your own PC.
+```text
+See where your computer time goes. HourBasket counts the time you spend in each app, quietly, privately and only on your own PC.
+```
 
 ## Description
 
-> HourBasket shows where your time on the computer really goes.
->
-> It counts the app you are using and stops when you walk away. At the end of the day you see your total, your busiest hours and the apps that took the most time.
->
-> PRIVATE BY DESIGN
-> Everything stays on your PC. There is no account, no server, no ads and no analytics. HourBasket never records what you type, what is on your screen, window titles or full web addresses.
->
-> LIGHT ON YOUR PC
-> The part that runs in the background needs about 5 MB of memory and hardly any processor time.
->
-> WEBSITES, IF YOU WANT THEM
-> Add the browser extension for Chrome, Edge, Brave or Firefox to see which websites your browser time went to. Website time is always part of your browser time, never counted twice.
->
-> GENTLE LIMITS
-> Plan how long you want to spend in an app or on a website each day. HourBasket reminds you quietly. It never blocks or closes anything.
->
-> YOUR DATA IS YOURS
-> Export everything to CSV, leave out any app or website, pause whenever you like, and clear your history with one button.
->
-> Windows deletes your history when you uninstall the app. Use "Export all data" first if you want to keep it.
+```text
+HourBasket shows where your time on the computer really goes.
 
-Leave out the part about websites, the website feature and picture 4 until the extensions are in their stores.
+It counts the app you are using and stops when you walk away. At the end of the day you see your total, your busiest hours and the apps that took the most time.
+
+PRIVATE BY DESIGN
+Everything stays on your PC. There is no account, no server, no ads and no analytics. HourBasket never records what you type, what is on your screen or window titles.
+
+LIGHT ON YOUR PC
+The part that runs in the background needs about 5 MB of memory and hardly any processor time.
+
+GENTLE LIMITS
+Plan how long you want to spend in an app each day. HourBasket reminds you quietly. It never blocks or closes anything.
+
+YOUR DATA IS YOURS
+Export everything to CSV, leave out any app, pause whenever you like, and clear your history with one button.
+
+Windows deletes your history when you uninstall the app. Use "Export all data" first if you want to keep it.
+```
 
 ## Product features
 
-- Time for each app, by hour, day, week and month
-- Stops counting when you are away, or the PC is locked or asleep
-- Videos count while they play
-- Optional website times for Chrome, Edge, Brave and Firefox
-- Quiet reminders for daily limits that you set
-- A timeline of your day
-- Reports that you can export to CSV
-- Light and dark themes, and full keyboard use
-- No account and no internet connection
-- About 5 MB of memory in the background
+One line for each field:
+
+```text
+Time for each app, by hour, day, week and month
+Stops counting when you are away, or the PC is locked or asleep
+Videos count while they play
+Quiet reminders for daily limits that you set
+A timeline of your day
+Reports that you can export to CSV
+Light and dark themes, and full keyboard use
+No account and no internet connection
+About 5 MB of memory in the background
+```
+
+## Later: websites
+
+Add this to the description, with picture 4, when the extensions are in their stores:
+
+```text
+WEBSITES, IF YOU WANT THEM
+Add the browser extension for Chrome, Edge, Brave or Firefox to see which websites your browser time went to. Website time is always part of your browser time, never counted twice. Full web addresses are never recorded.
+```
 
 ## System requirements
 
@@ -76,11 +88,11 @@ Leave out the part about websites, the website feature and picture 4 until the e
 | Memory | 4 GB | 4 GB |
 | Processor | x64 | x64 |
 
-Windows 10 has not been tested yet, so test it before this is published.
+Windows 10 has not been tested yet.
 
 ## Search words
 
-screen time, time tracker, app usage, digital wellbeing, productivity, website time, focus
+screen time, time tracker, app usage, digital wellbeing, productivity, usage report, focus
 
 ## Pictures
 
@@ -99,18 +111,22 @@ Captions, at most 200 characters each:
 
 ## Why it needs runFullTrust
 
-> HourBasket is a desktop app that measures how long each app is in front. It uses Win32 functions for this (GetForegroundWindow, GetLastInputInfo and window events) and shows an icon in the notification area. These are not available to sandboxed apps. It does not ask for administrator rights and does not change other apps or Windows settings.
+```text
+HourBasket is a desktop app that measures how long each app is in front. It uses Win32 functions for this (GetForegroundWindow, GetLastInputInfo and window events) and shows an icon in the notification area. These are not available to sandboxed apps. It does not ask for administrator rights and does not change other apps or Windows settings.
+```
 
 ## Notes for the reviewers
 
-> No account is needed.
->
-> 1. Open HourBasket from the Start menu. It shows a short welcome.
-> 2. Use any other app for a minute, then open HourBasket again. The app appears under "Apps".
-> 3. Closing the window leaves tracking on. The icon next to the clock opens the window, pauses tracking or quits.
-> 4. "Start with Windows" is off until the user turns it on.
->
-> A small program, HourBasket.Tracker.exe, does the counting in the background. It listens on 127.0.0.1 (port 47821, 47822 or 47823), so that our optional browser extension can tell it the domain of the open tab. Nothing outside the PC can connect, and web pages are refused. The app makes no connections to the internet.
+```text
+No account is needed.
+
+1. Open HourBasket from the Start menu. It shows a short welcome.
+2. Use any other app for a minute, then open HourBasket again. The app appears under "Applications".
+3. Closing the window leaves tracking on. The icon next to the clock opens the window, pauses tracking or quits.
+4. "Start with Windows" is off until the user turns it on.
+
+A small program, HourBasket.Tracker.exe, does the counting in the background. It listens on 127.0.0.1 (port 47821, 47822 or 47823), so that our optional browser extension can tell it the domain of the open tab. Nothing outside the PC can connect, and web pages are refused. The app makes no connections to the internet.
+```
 
 ## Age rating
 

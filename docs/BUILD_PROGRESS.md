@@ -36,7 +36,7 @@ Last full run: 137 unit tests, 10 Windows API tests, 35 desktop tests, the lock 
 
 On Windows 11, 30 of 33 desktop tests passed in the last complete run. The three failures were tried again there after fixes: opening the dashboard and the video in Firefox now pass. The third, websites in Firefox, failed for another reason: Firefox was updating itself, and was recorded under a random name. That is fixed too, with a test on Windows Server 2025, but not tried again with a real Firefox update.
 
-The Store package passed all its checks. After an update that the test forced, Windows did not start the tracker again. Opening HourBasket does.
+The Store package, version 1.0.0 with the identity from the Store, passed all its checks and Microsoft's Windows App Certification Kit. The kit still names two optional points: parts of Microsoft's own framework, and that the programs start each other, which only matters for Windows in S mode. After an update that the test forced, Windows did not start the tracker again. Opening HourBasket does.
 
 ## Bugs found and fixed
 
