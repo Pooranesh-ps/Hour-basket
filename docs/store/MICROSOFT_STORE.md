@@ -2,6 +2,18 @@
 
 Texts to copy into [Partner Center](https://partner.microsoft.com/dashboard). Nothing has been submitted. Limits come from Microsoft's pages on [listing texts](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/add-and-edit-store-listing-info) and [pictures](https://learn.microsoft.com/en-us/windows/uwp/publish/app-screenshots-and-images), read on 24 December 2026.
 
+## Steps
+
+In [Partner Center](https://partner.microsoft.com/dashboard), open HourBasket and choose **Start submission**.
+
+1. **Pricing and availability:** all markets, base price **Free**. Under **Audience**, choose **Private audience** first and add your own email address. Only you can then install it from the Store, to try it on a real computer. Make it public in a later submission.
+2. **Properties:** the category, the address of the privacy policy, and the support contact.
+3. **Age ratings:** see [below](#age-rating).
+4. **Packages:** upload `HourBasket-1.0.0-Store.msix`. Keep only **Windows 10/11 Desktop** ticked.
+5. **Store listings, English:** the texts and [pictures](#pictures) below.
+6. **Submission options:** the reason for `runFullTrust`, and the notes for the reviewers.
+7. Choose **Submit for certification**.
+
 ## Choices
 
 | Field | Answer |
@@ -11,7 +23,7 @@ Texts to copy into [Partner Center](https://partner.microsoft.com/dashboard). No
 | Price | Free, no in-app purchases |
 | Device family | Windows 10 and 11 desktop, x64 |
 | Privacy policy | Needs a public address. The text is [PRIVACY.md](../PRIVACY.md) |
-| Support contact | An address that the owner wants to be public |
+| Support contact | The same as for the owner's app NetPulse |
 | Does it access, collect or send personal information? | Yes, it accesses it: which apps and websites are used. It sends nothing |
 
 ## Short description
@@ -41,7 +53,7 @@ Texts to copy into [Partner Center](https://partner.microsoft.com/dashboard). No
 >
 > Windows deletes your history when you uninstall the app. Use "Export all data" first if you want to keep it.
 
-The sentence about the browser extension must wait until the extensions are in their stores.
+Leave out the part about websites, the website feature and picture 4 until the extensions are in their stores.
 
 ## Product features
 
@@ -104,6 +116,6 @@ Captions, at most 200 characters each:
 
 The questionnaire decides the rating. For every question about violence, sexual content, language, drugs, gambling, purchases, contact between users, sharing of location or personal information with others, and open internet access, the answer is no.
 
-## After reserving the name
+## The package
 
-`scripts/build-msix.ps1 -Name … -Publisher … -PublisherDisplayName …` makes the package from the values under "Product identity". The Store signs it.
+The workflow "Store package" builds and tests it, then keeps it in a draft release that only the owner sees. It is not signed, because the Store signs it. A new version needs a higher number in `Directory.Build.props`. The Store refuses versions that start with 0.

@@ -1,14 +1,15 @@
 <#
 .SYNOPSIS
-Installs trial packages, checks what works from inside a package, updates and uninstalls.
+Installs the Store package, checks what works from inside a package, updates and uninstalls.
 .DESCRIPTION
-Only for a disposable test machine: it trusts a certificate made for this run.
+Only for a disposable test machine: it trusts a certificate made for this run, in the name that the Store signs with.
 Every result is printed. A check that fails does not stop the ones after it.
 #>
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path "$PSScriptRoot\.."
 $aliases = "$env:LOCALAPPDATA\Microsoft\WindowsApps"
-$name = "HourBasket.Trial"
+$name = "PooraneshS.366926ECEFD5"
+$publisher = "CN=CC643306-6885-4549-A1A8-1B879CEF7EFD"
 $failed = 0
 
 function Check($what, [scriptblock]$condition) {
@@ -45,15 +46,15 @@ function Remove-Trial {
     Start-Sleep 2
 }
 
-$certificate = New-SelfSignedCertificate -Type Custom -Subject "CN=HourBasket Trial" -KeyUsage DigitalSignature `
+$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature `
     -CertStoreLocation Cert:\CurrentUser\My -TextExtension "2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}"
 $file = "$env:TEMP\trial.cer"
 [IO.File]::WriteAllBytes($file, $certificate.RawData)
 Import-Certificate $file -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
 $build = "$root\scripts\build-msix.ps1"
-& $build -Version 0.1.0.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\first.msix"
-& $build -Version 0.1.1.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\update.msix"
+& $build -Version 1.0.0.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\first.msix"
+& $build -Version 1.0.1.0 -Certificate $certificate.Thumbprint -Output "$root\dist\msix\update.msix"
 
 Write-Host "`n== Install"
 Add-AppxPackage "$root\dist\msix\first.msix"
@@ -62,6 +63,7 @@ $family = $package.PackageFamilyName
 $store = "$env:LOCALAPPDATA\Packages\$family"
 $history = "$store\LocalState\hourbasket.db"
 Write-Host "Installed $($package.PackageFullName)"
+Check "the identity is the one the Store expects" { $family -eq "PooraneshS.366926ECEFD5_p2f6qdkhjqcve" }
 Start-Process "shell:AppsFolder\$family!Dashboard"
 Check "the dashboard opens from the Start menu entry" { Wait-Until { (Get-Program HourBasket).MainWindowTitle -eq "HourBasket" } 40 }
 Check "it started the tracker inside the package" { Wait-Until { Get-Program HourBasket.Tracker } }
@@ -84,7 +86,7 @@ $created = (Get-Item $history).CreationTimeUtc
 try { Add-AppxPackage "$root\dist\msix\update.msix"; Write-Host "  Updating a running package: allowed" }
 catch { Write-Host "  Updating a running package: $(($_.Exception.Message -split "`n")[0])" }
 Add-AppxPackage "$root\dist\msix\update.msix" -ForceApplicationShutdown -ErrorAction Continue
-Check "the update is installed" { (Get-AppxPackage $name).Version -eq "0.1.1.0" }
+Check "the update is installed" { (Get-AppxPackage $name).Version -eq "1.0.1.0" }
 $restarted = Wait-Until { Get-Program HourBasket.Tracker } 30
 Write-Host "  Tracker running after the update: $restarted"
 Check "the update kept the history" { (Get-Item $history).CreationTimeUtc -eq $created }

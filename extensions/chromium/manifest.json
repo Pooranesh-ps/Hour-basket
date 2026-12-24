@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HourBasket",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Tells the HourBasket app on this computer which website is open, so it can show where your browser time goes.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjiIhRfvaIKS/K0k4RsOtfRfE20h91w74oJty514eJPPm6u7P5npUBQA9yUgeEJi5kXXDw4MzUhRDyYq59Rld7FWjJzEnOKFTB+PRVoaDw5Rh6WTRAP2Cy6ovGL6lAIarFH9ahSNYFJJ3xFduYtilA/KSqR4V+b0GmL6PBajDFpovzay+V57zQNNo5Af4yNDKggDmVbVz2icJDjdzRreAcwZVrumNmwCGPJ86N+b+ma6SkRpRpNTpoObdL3spsfHRH8TNOTSW06zLzo3alBYlU/C+fa7XnMAYTnQsrWsz0uwJeBYybwRR3r2plUxdFSTnFY8UCycRUqgseC0/tZBBGQIDAQAB",
   "minimum_chrome_version": "116",

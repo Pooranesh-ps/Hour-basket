@@ -56,7 +56,7 @@ This needs the Windows SDK, which Visual Studio includes.
 
 1. Change `Version` in `Directory.Build.props` and `version` in both extension manifests.
 2. Add the changes to [CHANGELOG.md](../CHANGELOG.md).
-3. Commit, then push a tag such as `v0.1.0`. GitHub Actions runs every test and attaches the installer and extension packages to a draft release.
+3. Commit, then push a tag such as `v1.0.0`. GitHub Actions runs every test and attaches the installer and extension packages to a draft release.
 4. Check the draft and publish it.
 
 To sign the installer, sign the `.exe` and `.dll` files in `dist\app` that belong to HourBasket before running `build-installer.ps1 -SkipPublish`, then sign the installer itself.

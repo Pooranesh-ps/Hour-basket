@@ -2,7 +2,7 @@
 
 Updated 24 December 2026.
 
-**Current phase:** HourBasket 0.1.0 (called TimeTrace until 24 December) is built and tested on GitHub's Windows machines, as an installer and as a Microsoft Store package. What remains needs a personal computer, the owner's Store account, or the browser stores. [Release readiness](RELEASE_READINESS.md) has the details.
+**Current phase:** HourBasket 1.0.0 (called TimeTrace until 24 December) is built and tested on GitHub's Windows machines, as an installer and as a Microsoft Store package. What remains needs a personal computer, the owner's Store account, or the browser stores. [Release readiness](RELEASE_READINESS.md) has the details.
 
 ## Status
 

@@ -8,7 +8,7 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Lets the Windows projects compile on other systems. They still only run on Windows. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <Company>Pooranesh-ps</Company>
     <Product>HourBasket</Product>
     <Copyright>Copyright (c) 2026 Pooranesh-ps</Copyright>

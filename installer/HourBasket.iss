@@ -2,7 +2,7 @@
 ; Run scripts\build-installer.ps1, which fills dist\app first.
 
 #ifndef Version
-  #define Version "0.1.0"
+  #define Version "1.0.0"
 #endif
 
 [Setup]

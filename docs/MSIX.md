@@ -55,13 +55,11 @@ On its first start, a package copies the history of an installed version and lea
 
 Only the owner of the app can do these:
 
-1. Use the existing developer account in [Partner Center](https://partner.microsoft.com/dashboard). It covers more than one app.
-2. Reserve the name "HourBasket" as a new app. "Product identity" then shows the values for `-Name`, `-Publisher` and `-PublisherDisplayName` of `scripts/build-msix.ps1`.
-3. Put [the privacy policy](PRIVACY.md) at a public address. The repository is private, so it has to be somewhere else. The policy of another app does not fit, because it does not say what HourBasket records.
-4. Explain `runFullTrust`: HourBasket is a desktop app that needs Win32 functions to see which window is in front.
-5. Publish the extension in the browser stores. Each store gives it an ID, which has to be added to `BrowserSocketServer` and `extensions/native-host/chromium.json`.
+1. Put [the privacy policy](PRIVACY.md) at a public address. The repository is private, so it has to be somewhere else. The policy of another app does not fit, because it does not say what HourBasket records.
+2. Explain `runFullTrust`: HourBasket is a desktop app that needs Win32 functions to see which window is in front.
+3. Publish the extension in the browser stores. Each store gives it an ID, which has to be added to `BrowserSocketServer` and `extensions/native-host/chromium.json`.
 
-Then `scripts/build-msix.ps1` makes the package. It does not need a certificate.
+The name is reserved, and `scripts/build-msix.ps1` uses the identity that the Store gave it. The package for the Store needs no certificate. [The steps](store/MICROSOFT_STORE.md#steps) say what to enter where.
 
 ## Not known yet
 

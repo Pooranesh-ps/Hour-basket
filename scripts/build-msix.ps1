@@ -2,16 +2,17 @@
 .SYNOPSIS
 Packs dist\app into an MSIX package for the Microsoft Store.
 .DESCRIPTION
-The Store gives the name and publisher values once the name is reserved. The defaults are for tests.
+The defaults are the values that the Store gave HourBasket under "Product identity". They are not secret.
+The Store wants a version that does not start with 0 and ends with 0.
 .PARAMETER Certificate
 Thumbprint of a certificate to sign with. The Store signs packages itself, so only tests need one.
 #>
 param(
-    [string]$Version = "0.1.0.0",
-    [string]$Name = "HourBasket.Trial",
-    [string]$Publisher = "CN=HourBasket Trial",
+    [string]$Version = "1.0.0.0",
+    [string]$Name = "PooraneshS.366926ECEFD5",
+    [string]$Publisher = "CN=CC643306-6885-4549-A1A8-1B879CEF7EFD",
     [string]$DisplayName = "HourBasket",
-    [string]$PublisherDisplayName = "HourBasket",
+    [string]$PublisherDisplayName = "Pooranesh S",
     [string]$Output = "$PSScriptRoot\..\dist\msix\HourBasket.msix",
     [string]$Certificate)
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "HourBasket",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Tells the HourBasket app on this computer which website is open, so it can show where your browser time goes.",
   "browser_specific_settings": {
     "gecko": {

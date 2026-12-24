@@ -1,10 +1,11 @@
-name: Test the Store package
+name: Store package
 
 # Started by hand, because it takes long and the package changes rarely.
 on: workflow_dispatch
 
+# Only to keep the finished package in a draft release, which nobody else sees.
 permissions:
-  contents: read
+  contents: write
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
@@ -12,7 +13,7 @@ env:
 jobs:
   package:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -27,3 +28,28 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           ./scripts/test-msix.ps1
+      # Without a signature, because the Store adds its own.
+      - name: Keep the package for the Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props -Raw)).SelectSingleNode("//Version").InnerText
+          $file = "dist/msix/HourBasket-$version-Store.msix"
+          ./scripts/build-msix.ps1 -Version "$version.0" -Output "$PWD/$file"
+          gh release delete "store-$version" --yes 2>$null
+          gh release create "store-$version" $file --draft --title "Package for the Microsoft Store, $version" --notes "Upload this file in Partner Center. It can't be installed by itself, because the Store signs it."
+          if ($LASTEXITCODE -ne 0) { throw "The package was not kept." }
+          Get-FileHash $file | Format-List
+      - name: Microsoft's own check
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          & $kit reset | Out-Null
+          & $kit test -appxpackagepath "$PWD\dist\msix\first.msix" -reportoutputpath "$PWD\dist\check.xml"
+          $report = [xml](Get-Content dist\check.xml -Raw)
+          "Overall: $($report.REPORT.OVERALL_RESULT)"
+          foreach ($test in $report.SelectNodes("//TEST")) {
+            "$($test.RESULT.InnerText): $($test.NAME)"
+            $test.SelectNodes("MESSAGES/MESSAGE") | Select-Object -First 8 | ForEach-Object { "    $($_.TEXT)" }
+          }
