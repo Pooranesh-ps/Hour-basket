@@ -74,7 +74,7 @@ screen time, time tracker, app usage, digital wellbeing, productivity, website t
 
 | Picture | Size | State |
 | --- | --- | --- |
-| At least 1 screenshot, better 4 or more, PNG | 1366 x 768 or larger | PICTURES |
+| At least 1 screenshot, better 4 or more, PNG | 1366 x 768 or larger | Four, 1584 x 891, taken on Windows Server 2025 with sample data: [dashboard](../screenshots/dashboard-light.png), [timeline](../screenshots/timeline-light.png), [reports](../screenshots/reports-dark.png), [websites](../screenshots/websites-dark.png) |
 | App tile, PNG | 300 x 300 | [app-tile-300.png](app-tile-300.png) |
 | Wide picture without text, PNG, optional | 1920 x 1080 | Not made |
 
@@ -84,7 +84,6 @@ Captions, at most 200 characters each:
 2. The timeline shows what you did, and when.
 3. Reports for a day, week or month, ready to export.
 4. Website times are a part of your browser time, never extra.
-5. Set gentle daily limits, or leave apps out completely.
 
 ## Why it needs runFullTrust
 

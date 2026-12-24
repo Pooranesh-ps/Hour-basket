@@ -32,7 +32,7 @@ Updated 24 December 2026.
 
 ## Test results
 
-Last full run: 137 unit tests, 4 Windows API tests, 34 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped, because Windows hides notifications during the first hour of a new account. In a separate trial with the clock moved, a picture of the screen showed the reminder.
+Last full run: 137 unit tests, 10 Windows API tests, 35 desktop tests, the lock test, the installer test, 7 Chromium tests and 4 Firefox tests passed. One desktop test, the reminder on the screen, is skipped, because Windows hides notifications during the first hour of a new account. In a separate trial with the clock moved, a picture of the screen showed the reminder.
 
 On Windows 11, 30 of 33 desktop tests passed in the last complete run. The three failures were tried again there after fixes: opening the dashboard and the video in Firefox now pass. The third, websites in Firefox, failed for another reason: Firefox was updating itself, and was recorded under a random name. That is fixed too, with a test on Windows Server 2025, but not tried again with a real Firefox update.
 
