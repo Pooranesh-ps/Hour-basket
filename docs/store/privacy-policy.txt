@@ -1,0 +1,30 @@
+HourBasket privacy policy
+
+Last changed on 24 December 2026.
+
+HourBasket is a Windows app that shows how you spend your time on the computer. It keeps everything on your computer. It has no account, no online server, no analytics and no code that connects to the internet. Nothing is sent to the developer or to anyone else.
+
+WHAT IS RECORDED
+- App name and program path.
+- Website domain, such as example.com, only if you add the browser extension and allow it there.
+- When each one was in front, and when you were away.
+- Your settings, exclusions and daily limits.
+
+WHAT IS NEVER RECORDED
+- What you type, or which keys you press.
+- Pictures of your screen, or anything inside a window.
+- Window titles, page titles, full web addresses, searches or form contents.
+- Private or incognito windows.
+
+WHERE IT IS
+Your history is a database file in HourBasket's own folder on your computer. It is not encrypted. Anyone who can sign in as you, or read your files, can read it.
+
+YOUR CONTROL
+- Pause tracking from the tray icon or Settings.
+- Exclude any app or website in Settings.
+- "Clear history" in Settings deletes all recorded sessions for good.
+- "Export all data" saves everything as CSV files.
+- Uninstalling HourBasket deletes your history.
+
+QUESTIONS
+Open an issue at https://github.com/Pooranesh-ps/netpulse/issues and mention HourBasket. That page is shared with NetPulse, another app by the same developer. Issues are public, so leave out anything personal.

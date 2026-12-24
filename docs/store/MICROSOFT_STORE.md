@@ -22,8 +22,8 @@ In [Partner Center](https://partner.microsoft.com/dashboard), open HourBasket an
 | Category | Productivity |
 | Price | Free, no in-app purchases |
 | Device family | Windows 10 and 11 desktop, x64 |
-| Privacy policy | https://github.com/Pooranesh-ps/hourbasket-privacy. Its README is [PRIVACY.md](../PRIVACY.md) |
-| Support contact | https://github.com/Pooranesh-ps/hourbasket-privacy/issues, a page as for the owner's app NetPulse |
+| Privacy policy | Paste the text of [privacy-policy.txt](privacy-policy.txt) into the form, instead of an address. It says the same as [PRIVACY.md](../PRIVACY.md) |
+| Support contact | https://github.com/Pooranesh-ps/netpulse/issues, the same as for the owner's app NetPulse |
 | Website, phone and address | Leave them empty where the form allows it. They would be public |
 | Does it access, collect or send personal information? | Yes, it accesses it: which apps and websites are used. It sends nothing |
 
