@@ -6,7 +6,7 @@ Texts to copy into [Partner Center](https://partner.microsoft.com/dashboard). No
 
 In [Partner Center](https://partner.microsoft.com/dashboard), open HourBasket and choose **Start submission**.
 
-1. **Pricing and availability:** all markets, base price **Free**. Under **Audience**, choose **Private audience** first and add your own email address. Only you can then install it from the Store, to try it on a real computer. Make it public in a later submission.
+1. **Pricing and availability:** all markets, base price **Free**, and **Public audience**. A later submission cannot change this back to a private audience.
 2. **Properties:** the category, the address of the privacy policy, and the support contact.
 3. **Age ratings:** see [below](#age-rating).
 4. **Packages:** upload `HourBasket-1.0.0-Store.msix`. Keep only **Windows 10/11 Desktop** ticked.
